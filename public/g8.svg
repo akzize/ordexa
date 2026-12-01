@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="99.885834mm"
+   height="102.26994mm"
+   viewBox="0 0 99.885834 102.26994"
+   version="1.1"
+   id="svg237"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview239"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     showgrid="false" />
+  <defs
+     id="defs234" />
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1"
+     transform="translate(-65.982942,-88.387922)">
+    <g
+       transform="matrix(1.8765141,0,0,1.8765141,69.013013,88.387917)"
+       id="g8"
+       inkscape:export-filename="g8.svg"
+       inkscape:export-xdpi="96"
+       inkscape:export-ydpi="96"
+       style="color:#ededed">
+      <path
+         d="M 25,0 50,13 25,26 0,13 Z"
+         fill="#a78bfa"
+         id="path2" />
+      <path
+         d="M 0,24 25,37 50,24"
+         stroke="#8b5cf6"
+         stroke-width="7"
+         stroke-linejoin="round"
+         fill="none"
+         id="path4" />
+      <path
+         d="M 0,38 25,51 50,38"
+         stroke="#6d28d9"
+         stroke-width="7"
+         stroke-linejoin="round"
+         fill="none"
+         id="path6" />
+    </g>
+  </g>
+</svg>
