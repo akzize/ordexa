@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
+use App\Models\SocialAccount;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -20,6 +21,8 @@ class SecurityController extends Controller
         $props = [
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
             'sessions' => BrowserSessionController::forUser($request),
+            'socialProviders' => SocialAccount::enabledProviders(),
+            'linkedProviders' => $request->user()->socialAccounts()->pluck('provider')->all(),
         ];
 
         return Inertia::render('settings/security', $props);
