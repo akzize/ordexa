@@ -44,7 +44,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'currentWorkspace' => fn () => ($workspace = $request->route('workspace')) instanceof Workspace
-                ? $workspace->only('id', 'name')
+                ? [...$workspace->only('id', 'name'), 'canUpdate' => (bool) $request->user()?->can('update', $workspace)]
                 : null,
             'locale' => app()->getLocale(),
             'locales' => config('app.supported_locales'),

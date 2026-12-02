@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import AppearanceTabs from '@/components/appearance-tabs';
+import DensityTabs from '@/components/density-tabs';
 import Heading from '@/components/heading';
 import LanguageSwitcher from '@/components/language-switcher';
 import { useTranslation } from '@/hooks/use-translation';
@@ -21,6 +22,15 @@ export default function Appearance() {
                     description={t('appearance.description')}
                 />
                 <AppearanceTabs />
+            </div>
+
+            <div className="space-y-6">
+                <Heading
+                    variant="small"
+                    title={t('density.title')}
+                    description={t('density.description')}
+                />
+                <DensityTabs />
             </div>
 
             <div className="space-y-6">
