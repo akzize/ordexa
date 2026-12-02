@@ -60,7 +60,7 @@ export default function BrowserSessions({
                                     {session.ip_address}
                                     {session.ip_address && ' · '}
                                     {session.is_current ? (
-                                        <span className="font-medium text-green-600">
+                                        <span className="font-medium text-on-mint-container">
                                             {t('sessions.this_device')}
                                         </span>
                                     ) : (
