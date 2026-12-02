@@ -27,4 +27,13 @@ class ProjectPolicy
     {
         return $project->workspace->roleOf($user) === WorkspaceRole::Owner;
     }
+
+    /**
+     * Writing the project's editor content and uploading its images: like update,
+     * but archived projects are read-only (as for their tasks).
+     */
+    public function editContent(User $user, Project $project): bool
+    {
+        return ! $project->isArchived() && $this->update($user, $project);
+    }
 }

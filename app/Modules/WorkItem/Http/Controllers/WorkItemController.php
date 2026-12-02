@@ -118,7 +118,7 @@ class WorkItemController extends Controller
 
     public function show(Request $request, Workspace $workspace, Project $project, WorkItem $item): Response
     {
-        $item->load(['status', 'parent', 'creator:id,name', 'bug']);
+        $item->load(['status', 'parent', 'creator:id,name', 'bug', 'content']);
 
         return Inertia::render('items/show', [
             'project' => $project->only('id', 'name'),
@@ -129,6 +129,7 @@ class WorkItemController extends Controller
                 'parent' => $item->parent?->only('id', 'title'),
                 'bug' => $item->bug?->summary(),
             ],
+            'description' => $item->content?->editorState(),
             ...$this->links($project, $item),
             'severities' => BugSeverity::values(),
             'subtasks' => array_values($item->children()->with(['status', 'bug'])->orderBy('position')->get()->map(self::summary(...))->all()),

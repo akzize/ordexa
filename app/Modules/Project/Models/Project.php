@@ -2,6 +2,7 @@
 
 namespace App\Modules\Project\Models;
 
+use App\Modules\Content\Models\Content;
 use App\Modules\Project\Enums\ProjectModule;
 use App\Modules\Project\Enums\ProjectStatus;
 use App\Modules\Project\Policies\ProjectPolicy;
@@ -122,6 +123,16 @@ class Project extends Model
     public function hasModule(ProjectModule $module): bool
     {
         return in_array($module->value, $this->enabledModules(), true);
+    }
+
+    /**
+     * The project notes document (M06), created on its first save.
+     *
+     * @return BelongsTo<Content, $this>
+     */
+    public function notes(): BelongsTo
+    {
+        return $this->belongsTo(Content::class, 'notes_content_id');
     }
 
     /**

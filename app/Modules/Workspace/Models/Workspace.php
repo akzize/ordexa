@@ -3,6 +3,7 @@
 namespace App\Modules\Workspace\Models;
 
 use App\Models\User;
+use App\Modules\Content\Models\StoredFile;
 use App\Modules\Project\Models\Project;
 use App\Modules\Workspace\Enums\WorkspaceRole;
 use App\Modules\Workspace\Policies\WorkspacePolicy;
@@ -73,6 +74,16 @@ class Workspace extends Model
     public function projects(): HasMany
     {
         return $this->hasMany(Project::class);
+    }
+
+    /**
+     * Uploads; also the scope for {file} route bindings under {workspace}.
+     *
+     * @return HasMany<StoredFile, $this>
+     */
+    public function files(): HasMany
+    {
+        return $this->hasMany(StoredFile::class);
     }
 
     /**

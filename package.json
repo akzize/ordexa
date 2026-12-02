@@ -12,6 +12,9 @@
         "test": "vp test run resources/js"
     },
     "dependencies": {
+        "@blocknote/core": "0.57.0",
+        "@blocknote/react": "0.57.0",
+        "@blocknote/shadcn": "0.57.0",
         "@inertiajs/react": "^3.0.0",
         "@inertiajs/vite": "^3.0.0",
         "@radix-ui/react-avatar": "^1.1.3",

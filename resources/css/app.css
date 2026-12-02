@@ -4,6 +4,8 @@
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+/* The BlockNote shadcn UI ships Tailwind classes in its JS, styled by our tokens. */
+@source '../../node_modules/@blocknote/shadcn';
 
 @custom-variant dark (&:is(.dark *));
 

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\SocialAccountController;
 use App\Http\Controllers\LocaleController;
 use App\Models\SocialAccount;
+use App\Modules\Content\Http\Controllers\ContentController;
 use App\Modules\Project\Http\Controllers\ProjectController;
 use App\Modules\Project\Models\Project;
 use App\Modules\WorkItem\Http\Controllers\WorkItemController;
@@ -53,6 +54,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
                     Route::delete('projects/{project}', 'destroy')->name('projects.destroy');
                     Route::post('projects/{project}/restore', 'restore')->withTrashed()->name('projects.restore');
                 });
+            });
+
+            // Editor content and private uploads (M06). {file} resolves only through
+            // Workspace::files(), {item} through Project::items().
+            Route::scopeBindings()->controller(ContentController::class)->group(function () {
+                Route::get('files/{file}', 'download')->middleware('can:view,file')->name('files.show');
+                Route::post('projects/{project}/files', 'upload')
+                    ->middleware(['can:editContent,project', 'throttle:30,1'])
+                    ->name('files.store');
+                Route::put('projects/{project}/notes', 'saveNotes')
+                    ->middleware('can:editContent,project')
+                    ->name('projects.notes.update');
+                Route::put('projects/{project}/items/{item}/description', 'saveDescription')
+                    ->middleware('can:update,item')
+                    ->name('items.description.update');
             });
 
             // {item} resolves only through Project::items() under the scoped project.
