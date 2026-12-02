@@ -43,6 +43,17 @@ This runs the frontend formatter and linter, the TypeScript check, Pint, PHPStan
 
 Tests use an in-memory SQLite database. The architecture calls for MySQL in integration tests because SQLite handles JSON and FULLTEXT differently. Add MySQL tests when schema work starts.
 
+## Translations
+
+The interface is in English and French.
+
+- Interface strings live in `lang/en.json` and `lang/fr.json` under dotted keys such as `login.title`. Both files must define the same keys; a test checks this.
+- In React, call `const { t } = useTranslation()` and then `t('login.title')`. Placeholders use Laravel's `:name` syntax.
+- Server messages (validation, sign-in, password reset) live in `lang/fr/*.php`. A missing French key falls back to English.
+- The locale comes from the `locale` cookie, then the browser's `Accept-Language`, then `APP_LOCALE`. The language switcher on the sign-in pages and in Settings › Appearance sets the cookie.
+
+Don't use the `auth.`, `validation.`, `passwords.` or `pagination.` prefixes for JSON keys. Laravel checks JSON keys first, so these would override its own messages.
+
 ## Data
 
 Use synthetic data only. Never commit real ANEF data, credentials, client details or secrets.

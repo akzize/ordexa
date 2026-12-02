@@ -42,6 +42,23 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'locale' => app()->getLocale(),
+            'locales' => config('app.supported_locales'),
+            'translations' => $this->translations(),
         ];
+    }
+
+    /**
+     * Interface strings for the current locale, with fallback-locale strings for missing keys.
+     *
+     * @return array<string, string>
+     */
+    private function translations(): array
+    {
+        // lean-ctx: sends every key on each visit; switch to a versioned cache or once-prop when lang/*.json grows large.
+        $loader = app('translator')->getLoader();
+        $fallback = $loader->load(config('app.fallback_locale'), '*', '*');
+
+        return [...$fallback, ...$loader->load(app()->getLocale(), '*', '*')];
     }
 }
