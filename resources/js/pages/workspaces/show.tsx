@@ -1,9 +1,16 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowRight, FolderKanban, Plus, Settings } from 'lucide-react';
+import {
+    ArrowRight,
+    Bug as BugIcon,
+    FolderKanban,
+    Plus,
+    Settings,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import ProjectController from '@/actions/App/Modules/Project/Http/Controllers/ProjectController';
 import WorkItemController from '@/actions/App/Modules/WorkItem/Http/Controllers/WorkItemController';
 import WorkspaceController from '@/actions/App/Modules/Workspace/Http/Controllers/WorkspaceController';
+import { SeverityBadge } from '@/components/bug-badges';
 import ProjectIcon from '@/components/project-icon';
 import { Button } from '@/components/ui/button';
 import { useInitials } from '@/hooks/use-initials';
@@ -16,7 +23,7 @@ import {
     relativeTime,
 } from '@/lib/dashboard';
 import type { NavProject } from '@/lib/projects';
-import type { StatusSummary } from '@/lib/tasks';
+import type { BugSeverity, StatusSummary } from '@/lib/tasks';
 import { statusCategoryClasses } from '@/lib/tasks';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
@@ -56,7 +63,17 @@ type Props = {
     activeProjects: ActiveProject[];
     activeProjectCount: number;
     deadlines: Deadline[];
+    openBugs: OpenBug[];
+    openBugCount: number;
     activity: ActivityEntry[];
+};
+
+type OpenBug = {
+    id: number;
+    title: string;
+    severity: BugSeverity;
+    status: StatusSummary;
+    project: Omit<NavProject, 'parentId'>;
 };
 
 const card = 'rounded-xl border border-border bg-card shadow-card';
@@ -71,6 +88,8 @@ export default function WorkspaceShow({
     activeProjects,
     activeProjectCount,
     deadlines,
+    openBugs,
+    openBugCount,
     activity,
 }: Props) {
     const { t } = useTranslation();
@@ -173,12 +192,18 @@ export default function WorkspaceShow({
                 </section>
 
                 <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-                    <Deadlines
-                        workspace={workspace.id}
-                        deadlines={deadlines}
-                        summary={summary}
-                        className="lg:col-span-7"
-                    />
+                    <div className="flex flex-col gap-5 lg:col-span-7">
+                        <Deadlines
+                            workspace={workspace.id}
+                            deadlines={deadlines}
+                            summary={summary}
+                        />
+                        <OpenBugs
+                            workspace={workspace.id}
+                            bugs={openBugs}
+                            count={openBugCount}
+                        />
+                    </div>
                     <RecentActivity
                         activity={activity}
                         className="lg:col-span-5"
@@ -493,6 +518,74 @@ function Deadlines({
                             </li>
                         );
                     })}
+                </ul>
+            )}
+        </article>
+    );
+}
+
+/** Unresolved bugs across the workspace, most severe first (Stitch "Open bugs"). */
+function OpenBugs({
+    workspace,
+    bugs,
+    count,
+}: {
+    workspace: number;
+    bugs: OpenBug[];
+    count: number;
+}) {
+    const { t } = useTranslation();
+
+    return (
+        <article
+            aria-labelledby="open-bugs"
+            className={cn(card, 'flex flex-col gap-3 p-5')}
+        >
+            <header className="flex items-center gap-2">
+                <BugIcon aria-hidden="true" className="size-5 text-coral" />
+                <h2 id="open-bugs" className="text-title-lg">
+                    {t('dashboard.open_bugs')}
+                </h2>
+                {count > 0 && (
+                    <span
+                        className={cn(
+                            pill,
+                            'bg-coral-container font-mono text-mono-sm text-on-coral-container tabular-nums',
+                        )}
+                    >
+                        {t('dashboard.open_count', { count })}
+                    </span>
+                )}
+            </header>
+
+            {bugs.length === 0 ? (
+                <p className="text-body-md text-muted-foreground">
+                    {t('dashboard.no_open_bugs')}
+                </p>
+            ) : (
+                <ul className="flex flex-col gap-2">
+                    {bugs.map((bug) => (
+                        <li key={bug.id}>
+                            <Link
+                                href={WorkItemController.show({
+                                    workspace,
+                                    project: bug.project.id,
+                                    item: bug.id,
+                                })}
+                                className="flex items-center justify-between gap-3 rounded-lg border border-transparent bg-muted/60 p-3 outline-none hover:border-border hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                                <span className="min-w-0">
+                                    <span className="block truncate text-body-md">
+                                        {bug.title}
+                                    </span>
+                                    <span className="block truncate font-mono text-mono-sm text-muted-foreground">
+                                        {bug.project.name} · {bug.status.name}
+                                    </span>
+                                </span>
+                                <SeverityBadge severity={bug.severity} />
+                            </Link>
+                        </li>
+                    ))}
                 </ul>
             )}
         </article>

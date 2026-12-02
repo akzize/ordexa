@@ -17,6 +17,8 @@ import { Input } from '@/components/ui/input';
 import { useTranslation } from '@/hooks/use-translation';
 import { groupItems, toQuery } from '@/lib/task-list-state';
 import type { ListItem, ListState } from '@/lib/task-list-state';
+import { BugMarker, SeverityBadge } from '@/components/bug-badges';
+import { DATE_ONLY, LocalTime } from '@/components/local-time';
 import { statusCategoryClasses } from '@/lib/tasks';
 import type { StatusSummary } from '@/lib/tasks';
 import { cn } from '@/lib/utils';
@@ -39,6 +41,7 @@ type Props = {
         sorts: string[];
         groups: ListState['group'][];
         due: string[];
+        types: NonNullable<ListState['type']>[];
         columns: string[];
         defaultColumns: string[];
     };
@@ -95,18 +98,20 @@ export default function ItemsIndex(props: Props) {
     };
 
     const hasFilters =
+        state.type !== null ||
         state.status.length > 0 ||
         state.priority.length > 0 ||
         state.category.length > 0 ||
         state.due !== null ||
         state.q !== '';
 
+    const heading = state.type === 'bug' ? 'bugs.title' : 'tasks.title';
     const groups = groupItems(items.data, state.group);
     const columns = state.columns;
 
     return (
         <>
-            <Head title={`${t('tasks.title')} · ${project.name}`} />
+            <Head title={`${t(heading)} · ${project.name}`} />
             <div className="flex flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -116,9 +121,7 @@ export default function ItemsIndex(props: Props) {
                         >
                             {project.name}
                         </Link>
-                        <h1 className="text-xl font-semibold">
-                            {t('tasks.title')}
-                        </h1>
+                        <h1 className="text-xl font-semibold">{t(heading)}</h1>
                     </div>
                     <OptionTabs
                         label={t('tasks.view_label')}
@@ -158,6 +161,19 @@ export default function ItemsIndex(props: Props) {
                         />
                     </form>
 
+                    <Filter
+                        label={t('tasks.filter.type')}
+                        value={state.type ?? ''}
+                        onChange={(value) =>
+                            navigate({
+                                type: (value || null) as ListState['type'],
+                            })
+                        }
+                        options={options.types.map((value) => [
+                            value,
+                            t(`tasks.type.${value}`),
+                        ])}
+                    />
                     <Filter
                         label={t('tasks.status')}
                         value={String(state.status[0] ?? '')}
@@ -207,6 +223,7 @@ export default function ItemsIndex(props: Props) {
                             size="sm"
                             onClick={() =>
                                 navigate({
+                                    type: null,
                                     status: [],
                                     priority: [],
                                     category: [],
@@ -555,16 +572,20 @@ function TitleLink({
     route: { workspace: number; project: number };
 }) {
     return (
-        <Link
-            href={WorkItemController.show({ ...route, item: item.id })}
-            className={cn(
-                'font-medium hover:underline',
-                item.status.category === 'done' &&
-                    'text-muted-foreground line-through',
-            )}
-        >
-            {item.title}
-        </Link>
+        <span className="inline-flex items-center gap-1.5">
+            {item.type === 'bug' && <BugMarker />}
+            <Link
+                href={WorkItemController.show({ ...route, item: item.id })}
+                className={cn(
+                    'font-medium hover:underline',
+                    item.status.category === 'done' &&
+                        'text-muted-foreground line-through',
+                )}
+            >
+                {item.title}
+            </Link>
+            {item.severity && <SeverityBadge severity={item.severity} />}
+        </span>
     );
 }
 
@@ -639,9 +660,11 @@ function Cell({
         case 'updated':
             return (
                 <>
-                    {item.updatedAt
-                        ? new Date(item.updatedAt).toLocaleDateString(locale)
-                        : '—'}
+                    {item.updatedAt ? (
+                        <LocalTime value={item.updatedAt} options={DATE_ONLY} />
+                    ) : (
+                        '—'
+                    )}
                 </>
             );
         default:

@@ -3,6 +3,8 @@ import { Archive, Pencil, Trash2 } from 'lucide-react';
 import ProjectController from '@/actions/App/Modules/Project/Http/Controllers/ProjectController';
 import InputError from '@/components/input-error';
 import WorkItemController from '@/actions/App/Modules/WorkItem/Http/Controllers/WorkItemController';
+import { BugList } from '@/components/bug-list';
+import { LocalTime } from '@/components/local-time';
 import ProjectIcon from '@/components/project-icon';
 import { TaskList } from '@/components/task-list';
 import { Badge } from '@/components/ui/badge';
@@ -18,7 +20,7 @@ import {
 } from '@/components/ui/dialog';
 import { useTranslation } from '@/hooks/use-translation';
 import type { Project, ProjectOption } from '@/lib/projects';
-import type { TaskSummary } from '@/lib/tasks';
+import type { BugSeverity, TaskSummary } from '@/lib/tasks';
 
 type Props = {
     project: Project;
@@ -27,8 +29,11 @@ type Props = {
     modules: string[];
     canUpdate: boolean;
     tasks: TaskSummary[];
+    bugs: TaskSummary[];
     trashedTasks: TaskSummary[];
     canCreateTask: boolean;
+    canCreateBug: boolean;
+    severities: BugSeverity[];
     activity: ActivityEntry[];
 };
 
@@ -47,8 +52,11 @@ export default function ProjectShow({
     modules,
     canUpdate,
     tasks,
+    bugs,
     trashedTasks,
     canCreateTask,
+    canCreateBug,
+    severities,
     activity,
 }: Props) {
     const { t, locale } = useTranslation();
@@ -182,6 +190,28 @@ export default function ProjectShow({
                     </section>
                 )}
 
+                {modules.includes('bugs') && (
+                    <section className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                            <h2 className="font-medium">{t('bugs.title')}</h2>
+                            <Link
+                                href={WorkItemController.index(route, {
+                                    query: { type: 'bug' },
+                                })}
+                                className="text-sm text-primary hover:underline"
+                            >
+                                {t('bugs.open_list')}
+                            </Link>
+                        </div>
+                        <BugList
+                            route={route}
+                            bugs={bugs}
+                            severities={severities}
+                            canCreate={canCreateBug}
+                        />
+                    </section>
+                )}
+
                 {canUpdate && trashedTasks.length > 0 && (
                     <section className="space-y-2">
                         <h2 className="font-medium">{t('tasks.trashed')}</h2>
@@ -228,17 +258,10 @@ export default function ProjectShow({
                             <ol className="space-y-1 text-sm">
                                 {activity.map((entry) => (
                                     <li key={entry.id} className="flex gap-3">
-                                        <time
-                                            dateTime={entry.occurredAt}
+                                        <LocalTime
+                                            value={entry.occurredAt}
                                             className="shrink-0 text-muted-foreground tabular-nums"
-                                        >
-                                            {new Date(
-                                                entry.occurredAt,
-                                            ).toLocaleString(locale, {
-                                                dateStyle: 'short',
-                                                timeStyle: 'short',
-                                            })}
-                                        </time>
+                                        />
                                         <span>
                                             {t(`activity.${entry.kind}`, {
                                                 actor:

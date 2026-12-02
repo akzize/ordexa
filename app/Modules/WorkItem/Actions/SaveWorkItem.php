@@ -5,19 +5,24 @@ namespace App\Modules\WorkItem\Actions;
 use App\Models\User;
 use App\Modules\Activity\Models\Activity;
 use App\Modules\Project\Models\Project;
+use App\Modules\WorkItem\Enums\BugSeverity;
 use App\Modules\WorkItem\Enums\StatusCategory;
 use App\Modules\WorkItem\Enums\WorkItemCategory;
 use App\Modules\WorkItem\Enums\WorkItemPriority;
+use App\Modules\WorkItem\Models\BugDetail;
+use App\Modules\WorkItem\Models\ItemLink;
 use App\Modules\WorkItem\Models\Status;
 use App\Modules\WorkItem\Models\WorkItem;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Task writes and their invariants: default status and position, completed_at
- * following the Done category, no subtask cycles, one history row per changed
- * tracked field, and an activity entry. Each write is one transaction.
+ * Task and bug writes and their invariants: default status and position,
+ * completed_at (and a bug's resolved_at) following the Done category, no subtask
+ * cycles, one history row per changed tracked field, and an activity entry.
+ * Each write is one transaction.
  */
 class SaveWorkItem
 {
@@ -27,14 +32,18 @@ class SaveWorkItem
     private const MIN_GAP = 0.000001;
 
     /** Fields whose changes are recorded in item_history. */
-    private const TRACKED = ['title', 'status_id', 'priority', 'category', 'due_at', 'estimated_minutes', 'parent_id'];
+    private const TRACKED = ['title', 'status_id', 'priority', 'category', 'due_at', 'estimated_minutes', 'parent_id', 'severity'];
+
+    /** Bug text fields: a change counts as an update but is not kept in history. */
+    private const BUG_TEXT = ['steps', 'expected', 'actual', 'affected_version', 'environment', 'resolution'];
 
     /**
      * @param  array<string, mixed>  $data  validated WorkItemRequest input
      */
-    public function create(Project $project, User $actor, array $data): WorkItem
+    public function create(Project $project, User $actor, array $data, string $type = WorkItem::TYPE_TASK): WorkItem
     {
-        return DB::transaction(function () use ($project, $actor, $data): WorkItem {
+        return DB::transaction(function () use ($project, $actor, $data, $type): WorkItem {
+            $isBug = $type === WorkItem::TYPE_BUG;
             $status = isset($data['status_id'])
                 ? $project->statuses()->findOrFail((int) $data['status_id'])
                 : ($project->statuses()->where('category', StatusCategory::Todo)->first() ?? $project->statuses()->firstOrFail());
@@ -42,19 +51,25 @@ class SaveWorkItem
             $item = new WorkItem([
                 'title' => $data['title'],
                 'parent_id' => $data['parent_id'] ?? null,
-                'category' => $data['category'] ?? WorkItemCategory::Feature,
+                'category' => $data['category'] ?? ($isBug ? WorkItemCategory::BugFix : WorkItemCategory::Feature),
                 'priority' => $data['priority'] ?? WorkItemPriority::Medium,
                 'due_at' => $data['due_date'] ?? null,
                 'estimated_minutes' => $data['estimated_minutes'] ?? null,
             ]);
             $item->project_id = $project->id;
             $item->creator_id = $actor->id;
-            $item->type = WorkItem::TYPE_TASK;
+            $item->type = $type;
             $this->applyStatus($item, $status);
             $item->position = $this->endOfColumn($item);
             $item->save();
 
-            Activity::record('task.created', $project, $actor, $item, ['title' => $item->title]);
+            if ($isBug) {
+                $detail = new BugDetail(['severity' => BugSeverity::Minor, ...Arr::only($data, BugDetail::FIELDS)]);
+                $detail->resolved_at = $item->completed_at;
+                $item->bug()->save($detail);
+            }
+
+            Activity::record("{$type}.created", $project, $actor, $item, ['title' => $item->title]);
 
             return $item;
         });
@@ -68,6 +83,10 @@ class SaveWorkItem
         return DB::transaction(function () use ($item, $actor, $data): WorkItem {
             $item = WorkItem::query()->lockForUpdate()->findOrFail($item->id);
             $before = $this->snapshot($item);
+
+            // Bug fields live on bug_details; the request only accepts them for bugs.
+            $bugData = Arr::only($data, BugDetail::FIELDS);
+            $data = Arr::except($data, BugDetail::FIELDS);
 
             if (array_key_exists('due_date', $data)) {
                 $data['due_at'] = $data['due_date'];
@@ -86,6 +105,12 @@ class SaveWorkItem
             }
 
             $item->save();
+
+            if ($item->isBug() && $bugData !== []) {
+                $item->bug?->fill($bugData)->save();
+            }
+
+            $this->syncResolution($item);
             $this->recordChanges($item, $actor, $before);
 
             return $item;
@@ -135,6 +160,7 @@ class SaveWorkItem
 
             $item->position = $this->positionAt($column, $index);
             $item->save();
+            $this->syncResolution($item);
             $this->recordChanges($item, $actor, $before);
 
             return $item;
@@ -149,7 +175,7 @@ class SaveWorkItem
             }
 
             $item->delete();
-            Activity::record('task.trashed', $item->project, $actor, $item, ['title' => $item->title]);
+            Activity::record("{$item->type}.trashed", $item->project, $actor, $item, ['title' => $item->title]);
         });
     }
 
@@ -163,8 +189,34 @@ class SaveWorkItem
             }
 
             $item->restore();
-            Activity::record('task.restored', $item->project, $actor, $item, ['title' => $item->title]);
+            Activity::record("{$item->type}.restored", $item->project, $actor, $item, ['title' => $item->title]);
         });
+    }
+
+    /**
+     * Relates a bug to another item of its project; repeating a link changes nothing.
+     * The request scopes the target to the project, and item_links' composite foreign
+     * keys reject a cross-project target in the database as well.
+     */
+    public function link(WorkItem $source, int $targetId): ItemLink
+    {
+        if (! $source->isBug()) {
+            throw ValidationException::withMessages(['target_id' => __('bugs.errors.links_from_bugs')]);
+        }
+
+        if ($targetId === $source->id) {
+            throw ValidationException::withMessages(['target_id' => __('bugs.errors.self_link')]);
+        }
+
+        return ItemLink::query()->firstOrCreate(
+            ['source_id' => $source->id, 'target_id' => $targetId, 'kind' => ItemLink::KIND_RELATES],
+            ['project_id' => $source->project_id],
+        );
+    }
+
+    public function unlink(ItemLink $link): void
+    {
+        $link->delete();
     }
 
     /**
@@ -191,13 +243,13 @@ class SaveWorkItem
         }
 
         if ($before['status_id'] !== $after['status_id']) {
-            Activity::record('task.status_changed', $item->project, $actor, $item, [
+            Activity::record("{$item->type}.status_changed", $item->project, $actor, $item, [
                 'title' => $item->title,
                 'from' => $before['status_id']['name'] ?? null,
                 'to' => $after['status_id']['name'] ?? null,
             ]);
-        } elseif ($changed !== []) {
-            Activity::record('task.updated', $item->project, $actor, $item, ['title' => $item->title]);
+        } elseif ($changed !== [] || $before['bug_text'] !== $after['bug_text']) {
+            Activity::record("{$item->type}.updated", $item->project, $actor, $item, ['title' => $item->title]);
         }
     }
 
@@ -242,6 +294,25 @@ class SaveWorkItem
     }
 
     /**
+     * A bug's resolved_at mirrors completed_at: set when it enters Done, cleared
+     * when it is reopened (PRD §9 measures bug resolution by this timestamp).
+     */
+    private function syncResolution(WorkItem $item): void
+    {
+        $detail = $item->isBug() ? $item->bug : null;
+
+        if ($detail === null) {
+            return;
+        }
+
+        $detail->resolved_at = $item->completed_at;
+
+        if ($detail->isDirty('resolved_at')) {
+            $detail->save();
+        }
+    }
+
+    /**
      * Sets the status and keeps completed_at in step with the Done category.
      */
     private function applyStatus(WorkItem $item, Status $status): void
@@ -279,9 +350,11 @@ class SaveWorkItem
      */
     private function snapshot(WorkItem $item): array
     {
-        $item->loadMissing(['status', 'parent']);
+        $item->loadMissing(['status', 'parent', 'bug']);
 
         return [
+            'severity' => $item->bug?->severity->value,
+            'bug_text' => $item->bug?->only(self::BUG_TEXT),
             'title' => $item->title,
             'status_id' => $item->status->summary(),
             'priority' => $item->priority->value,

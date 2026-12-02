@@ -54,6 +54,8 @@ work_item_id:FK work_items unique,severity:str,steps:text?,expected:text?,actual
 
 source_id:FK work_items,target_id:FK work_items,kind:str; unique(source_id,target_id,kind)
 
+Implemented in M05 with `project_id` carried on the row: both ends reference `work_items(project_id, id)`, so the database rejects cross-project links. Kind `relates` (bug to related task). Self-links are rejected in `SaveWorkItem::link()`.
+
 ## item_history (M)
 
 work_item_id:FK work_items,actor_id:FK users?,field:str,old_value:json?,new_value:json?,occurred_at:dt; index(work_item_id,occurred_at)

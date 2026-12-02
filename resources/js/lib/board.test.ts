@@ -13,6 +13,8 @@ const status = (id: number): StatusSummary => ({
 const card = (id: number, statusId: number): BoardCard => ({
     id,
     parentId: null,
+    type: 'task',
+    severity: null,
     title: `Card ${id}`,
     status: status(statusId),
     priority: 'medium',

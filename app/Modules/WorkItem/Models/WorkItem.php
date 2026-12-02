@@ -16,10 +16,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * A task (or, from M05, a bug). Subtasks nest through parent_id within one project.
+ * A task or a bug (type). Subtasks nest through parent_id within one project.
  *
  * @property int $id
  * @property int $project_id
@@ -45,6 +46,14 @@ class WorkItem extends Model
     use HasFactory, SoftDeletes;
 
     public const TYPE_TASK = 'task';
+
+    /** A bug: a work item with a BugDetail row (M05). */
+    public const TYPE_BUG = 'bug';
+
+    public function isBug(): bool
+    {
+        return $this->type === self::TYPE_BUG;
+    }
 
     /**
      * @return array<string, string>
@@ -106,5 +115,31 @@ class WorkItem extends Model
     public function history(): HasMany
     {
         return $this->hasMany(ItemHistory::class);
+    }
+
+    /**
+     * @return HasOne<BugDetail, $this>
+     */
+    public function bug(): HasOne
+    {
+        return $this->hasOne(BugDetail::class);
+    }
+
+    /**
+     * Outgoing links; also the scope for {link} route bindings under {item}.
+     *
+     * @return HasMany<ItemLink, $this>
+     */
+    public function links(): HasMany
+    {
+        return $this->hasMany(ItemLink::class, 'source_id');
+    }
+
+    /**
+     * @return HasMany<ItemLink, $this>
+     */
+    public function backlinks(): HasMany
+    {
+        return $this->hasMany(ItemLink::class, 'target_id');
     }
 }

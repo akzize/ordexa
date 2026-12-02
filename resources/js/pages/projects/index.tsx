@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useHydrated } from '@/hooks/use-hydrated';
 import { useTranslation } from '@/hooks/use-translation';
 import { buildTree } from '@/lib/projects';
 import type { Project, ProjectOption } from '@/lib/projects';
@@ -42,8 +43,10 @@ export default function ProjectsIndex({
     const { t, locale } = useTranslation();
     const { currentWorkspace, errors } = usePage().props;
     const workspace = { workspace: currentWorkspace?.id ?? 0 };
+    // Archive and trash times are timestamps: format them in the viewer's timezone after hydration.
+    const hydrated = useHydrated();
     const formatDate = (value: string) =>
-        new Date(value).toLocaleDateString(locale);
+        hydrated ? new Date(value).toLocaleDateString(locale) : '';
 
     const rows =
         view === 'active'

@@ -9,6 +9,7 @@ import OptionTabs from '@/components/option-tabs';
 import { useTranslation } from '@/hooks/use-translation';
 import { afterIdAt, locate, moveCard, neighbourMove } from '@/lib/board';
 import type { BoardCard, BoardColumn, Direction } from '@/lib/board';
+import { BugMarker, SeverityBadge } from '@/components/bug-badges';
 import { statusCategoryClasses } from '@/lib/tasks';
 import { cn } from '@/lib/utils';
 
@@ -370,8 +371,14 @@ function Card({
                         'text-muted-foreground line-through',
                 )}
             >
+                {card.type === 'bug' && (
+                    <BugMarker className="mr-1 align-[-2px]" />
+                )}
                 {card.title}
             </Link>
+            {card.severity && (
+                <SeverityBadge severity={card.severity} className="mt-1" />
+            )}
             <p className="mt-1 text-xs text-muted-foreground">
                 {[
                     t(`tasks.priority.${card.priority}`),

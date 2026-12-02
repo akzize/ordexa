@@ -27,6 +27,8 @@ class WorkItemListQuery
 
     public const DUE = ['overdue', 'today', 'week', 'none'];
 
+    public const TYPES = [WorkItem::TYPE_TASK, WorkItem::TYPE_BUG];
+
     public const COLUMNS = ['status', 'priority', 'category', 'due', 'estimate', 'parent', 'updated'];
 
     public const DEFAULT_COLUMNS = ['status', 'priority', 'category', 'due', 'parent'];
@@ -36,7 +38,7 @@ class WorkItemListQuery
 
     /**
      * @param  array<string, mixed>  $input  raw query parameters
-     * @return array{view: string, status: list<int>, priority: list<string>, category: list<string>, due: string|null, q: string, sort: string, dir: string, group: string, columns: list<string>}
+     * @return array{view: string, type: string|null, status: list<int>, priority: list<string>, category: list<string>, due: string|null, q: string, sort: string, dir: string, group: string, columns: list<string>}
      */
     public static function normalize(array $input, Project $project): array
     {
@@ -44,6 +46,7 @@ class WorkItemListQuery
 
         return [
             'view' => self::pick($input['view'] ?? null, self::VIEWS, 'table'),
+            'type' => in_array($input['type'] ?? null, self::TYPES, true) ? (string) $input['type'] : null,
             'status' => array_values(array_intersect(array_map('intval', self::list($input['status'] ?? [])), $statusIds)),
             'priority' => array_values(array_intersect(self::list($input['priority'] ?? []), array_column(WorkItemPriority::cases(), 'value'))),
             'category' => array_values(array_intersect(self::list($input['category'] ?? []), array_column(WorkItemCategory::cases(), 'value'))),
@@ -59,7 +62,7 @@ class WorkItemListQuery
     }
 
     /**
-     * @param  array{status: list<int>, priority: list<string>, category: list<string>, due: string|null, q: string, sort: string, dir: string, group: string}  $state
+     * @param  array{type: string|null, status: list<int>, priority: list<string>, category: list<string>, due: string|null, q: string, sort: string, dir: string, group: string}  $state
      * @return LengthAwarePaginator<int, WorkItem>
      */
     public function paginate(Project $project, array $state): LengthAwarePaginator
@@ -67,7 +70,7 @@ class WorkItemListQuery
         $query = $project->items()->getQuery()
             ->select('work_items.*')
             ->join('statuses', 'statuses.id', '=', 'work_items.status_id')
-            ->with(['status', 'parent:id,title']);
+            ->with(['status', 'bug', 'parent:id,title']);
 
         $this->filter($query, $state);
         $this->order($query, $state);
@@ -77,11 +80,12 @@ class WorkItemListQuery
 
     /**
      * @param  Builder<WorkItem>  $query
-     * @param  array{status: list<int>, priority: list<string>, category: list<string>, due: string|null, q: string}  $state
+     * @param  array{type: string|null, status: list<int>, priority: list<string>, category: list<string>, due: string|null, q: string}  $state
      */
     private function filter(Builder $query, array $state): void
     {
         $query
+            ->when($state['type'] !== null, fn (Builder $q) => $q->where('work_items.type', $state['type']))
             ->when($state['status'] !== [], fn (Builder $q) => $q->whereIn('work_items.status_id', $state['status']))
             ->when($state['priority'] !== [], fn (Builder $q) => $q->whereIn('work_items.priority', $state['priority']))
             ->when($state['category'] !== [], fn (Builder $q) => $q->whereIn('work_items.category', $state['category']))
