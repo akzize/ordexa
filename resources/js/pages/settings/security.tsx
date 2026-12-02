@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import BrowserSessions from '@/components/browser-sessions';
@@ -6,6 +6,7 @@ import type { BrowserSession } from '@/components/browser-sessions';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import SocialAccounts from '@/components/social-accounts';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/hooks/use-translation';
@@ -15,12 +16,15 @@ import { edit } from '@/routes/security';
 type Props = {
     passwordRules: string;
     sessions: BrowserSession[];
+    socialProviders: string[];
+    linkedProviders: string[];
 };
 
 export default function Security(props: Props) {
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
     const { t } = useTranslation();
+    const pageErrors = usePage().props.errors;
 
     return (
         <>
@@ -125,6 +129,12 @@ export default function Security(props: Props) {
                     )}
                 </Form>
             </div>
+
+            <SocialAccounts
+                providers={props.socialProviders}
+                linked={props.linkedProviders}
+                error={pageErrors.social}
+            />
 
             <BrowserSessions sessions={props.sessions} />
         </>

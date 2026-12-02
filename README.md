@@ -41,6 +41,14 @@ php artisan user:create
 
 The command asks for a name, email and password. It never accepts the password as an option, so it stays out of shell history. Accounts created this way count as email-verified.
 
+### GitHub and Google sign-in (optional)
+
+1. Register an OAuth app with GitHub or Google. Set its callback URL to `${APP_URL}/auth/github/callback` or `${APP_URL}/auth/google/callback`.
+2. Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, or the `GOOGLE_*` pair, in `.env`. A provider appears only when both values are set.
+3. Sign in with your password and go to Settings › Security › Connected accounts. Connect the provider there; you'll need to confirm your password.
+
+Only connected identities can sign in. A provider identity never creates an account, and a matching email address is not enough to link one.
+
 ## Checks
 
 ```sh
