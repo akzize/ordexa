@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
 use App\Models\SocialAccount;
+use App\Modules\Audit\Models\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -36,6 +37,8 @@ class SecurityController extends Controller
         $request->user()->update([
             'password' => $request->password,
         ]);
+
+        AuditLog::record('user.password_updated', $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('toast.password_updated')]);
 

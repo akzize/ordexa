@@ -3,6 +3,7 @@
 namespace App\Modules\Workspace\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Workspace\Actions\EnsurePersonalWorkspace;
 use App\Modules\Workspace\Models\Workspace;
 use Illuminate\Http\RedirectResponse;
@@ -45,7 +46,15 @@ class WorkspaceController extends Controller
             'name' => ['required', 'string', 'max:255'],
         ]);
 
+        $previousName = $workspace->name;
         $workspace->update(['name' => $validated['name']]);
+
+        if ($workspace->wasChanged('name')) {
+            AuditLog::record('workspace.renamed', $request->user(), $workspace, $workspace, [
+                'from' => $previousName,
+                'to' => $workspace->name,
+            ]);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('toast.workspace_updated')]);
 
