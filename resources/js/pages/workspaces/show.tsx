@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { Settings } from 'lucide-react';
+import ProjectController from '@/actions/App/Modules/Project/Http/Controllers/ProjectController';
 import WorkspaceController from '@/actions/App/Modules/Workspace/Http/Controllers/WorkspaceController';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,15 @@ export default function WorkspaceShow({ workspace, canUpdate }: Props) {
                         title={workspace.name}
                         description={t('workspace.empty')}
                     />
+                    <Button size="sm" asChild>
+                        <Link
+                            href={ProjectController.index({
+                                workspace: workspace.id,
+                            })}
+                        >
+                            {t('projects.title')}
+                        </Link>
+                    </Button>
                     {canUpdate && (
                         <Button variant="outline" size="sm" asChild>
                             <Link
