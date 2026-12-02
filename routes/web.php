@@ -57,6 +57,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
             // {item} resolves only through Project::items() under the scoped project.
             Route::scopeBindings()->controller(WorkItemController::class)->prefix('projects/{project}')->group(function () {
+                Route::get('items', 'index')->middleware('can:view,project')->name('items.index');
                 Route::post('items', 'store')
                     ->middleware('can:create,'.WorkItem::class.',project')
                     ->name('items.store');

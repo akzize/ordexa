@@ -29,6 +29,12 @@ class WorkItemPolicy
         return $this->canWrite($user, $item->project);
     }
 
+    /** Whether the user may edit the project's items, e.g. inline in the table view. */
+    public function updateAny(User $user, Project $project): bool
+    {
+        return $this->canWrite($user, $project);
+    }
+
     private function canWrite(User $user, Project $project): bool
     {
         return ! $project->isArchived() && $project->workspace->roleOf($user) === WorkspaceRole::Owner;
