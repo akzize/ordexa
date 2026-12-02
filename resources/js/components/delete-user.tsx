@@ -28,8 +28,8 @@ export default function DeleteUser() {
                 title={t('delete_user.title')}
                 description={t('delete_user.description')}
             />
-            <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
-                <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
+            <div className="space-y-4 rounded-lg border border-coral/40 bg-coral-container p-4">
+                <div className="relative space-y-0.5 text-on-coral-container">
                     <p className="font-medium">{t('delete_user.warning')}</p>
                     <p className="text-sm">{t('delete_user.caution')}</p>
                 </div>

@@ -7,15 +7,27 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Ordexa "Playful Violet" design system. Neutral tinted surfaces, crisp 1px borders,
+ * Primary Violet / Lavender brand accents and four pastel semantics:
+ * coral = bugs and blockers, amber = review, warnings, deadlines,
+ * mint = done, healthy, tracked time, sky = docs, info, meetings.
+ */
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+        'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display:
+        'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-mono:
+        'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
+        monospace;
 
-    --radius-lg: var(--radius);
-    --radius-md: calc(var(--radius) - 2px);
+    /* Inputs and buttons (rounded-md) 8px, cards (rounded-xl) 16px. */
     --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 6px);
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -28,6 +40,8 @@
 
     --color-primary: var(--primary);
     --color-primary-foreground: var(--primary-foreground);
+    --color-primary-container: var(--primary-container);
+    --color-on-primary-container: var(--on-primary-container);
 
     --color-secondary: var(--secondary);
     --color-secondary-foreground: var(--secondary-foreground);
@@ -40,6 +54,19 @@
 
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
+
+    --color-coral: var(--coral);
+    --color-coral-container: var(--coral-container);
+    --color-on-coral-container: var(--on-coral-container);
+    --color-amber: var(--amber);
+    --color-amber-container: var(--amber-container);
+    --color-on-amber-container: var(--on-amber-container);
+    --color-mint: var(--mint);
+    --color-mint-container: var(--mint-container);
+    --color-on-mint-container: var(--on-mint-container);
+    --color-sky: var(--sky);
+    --color-sky-container: var(--sky-container);
+    --color-on-sky-container: var(--on-sky-container);
 
     --color-border: var(--border);
     --color-input: var(--input);
@@ -62,76 +89,120 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    /* Brand accent (PRD §10: fixed purple). White text on it meets WCAG AA. */
-    --primary: oklch(0.541 0.281 293.009);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.606 0.25 292.717);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
     --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.541 0.281 293.009);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.606 0.25 292.717);
+
+    --background: #f8f7fc;
+    --foreground: #211d2e;
+    --card: #ffffff;
+    --card-foreground: #211d2e;
+    --popover: #ffffff;
+    --popover-foreground: #211d2e;
+
+    --primary: #7c3aed;
+    --primary-foreground: #ffffff;
+    --primary-container: #ede9fe;
+    --on-primary-container: #3f008e;
+
+    --secondary: #f3f0fa;
+    --secondary-foreground: #211d2e;
+    --muted: #f3f0fa;
+    --muted-foreground: #5d576b;
+    --accent: #ede9fe;
+    --accent-foreground: #3f008e;
+
+    /* A deeper coral for destructive buttons: white text on it meets WCAG AA. */
+    --destructive: #e11d48;
+    --destructive-foreground: #be123c;
+
+    --coral: #fb7185;
+    --coral-container: #ffe4e8;
+    --on-coral-container: #891933;
+    --amber: #fbbf24;
+    --amber-container: #fef3c7;
+    --on-amber-container: #5c4300;
+    --mint: #34d399;
+    --mint-container: #d1fae5;
+    --on-mint-container: #005137;
+    --sky: #60a5fa;
+    --sky-container: #dbeafe;
+    --on-sky-container: #004883;
+
+    --border: #e5e1ef;
+    --input: #e5e1ef;
+    --ring: #7c3aed;
+
+    --chart-1: #7c3aed;
+    --chart-2: #60a5fa;
+    --chart-3: #34d399;
+    --chart-4: #fbbf24;
+    --chart-5: #fb7185;
+
+    --sidebar: #f0edf7;
+    --sidebar-foreground: #211d2e;
+    --sidebar-primary: #7c3aed;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #e7e2f3;
+    --sidebar-accent-foreground: #211d2e;
+    --sidebar-border: #e5e1ef;
+    --sidebar-ring: #7c3aed;
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    /* Lighter accent on dark surfaces; dark text on it keeps AA contrast. */
-    --primary: oklch(0.702 0.183 293.541);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.606 0.25 292.717);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.702 0.183 293.541);
-    --sidebar-primary-foreground: oklch(0.205 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.606 0.25 292.717);
+    --background: #14121b;
+    --foreground: #f4f1fa;
+    --card: #1d1a27;
+    --card-foreground: #f4f1fa;
+    --popover: #1d1a27;
+    --popover-foreground: #f4f1fa;
+
+    /* Lavender on dark surfaces, with dark text on it. */
+    --primary: #a78bfa;
+    --primary-foreground: #14121b;
+    --primary-container: #2e2350;
+    --on-primary-container: #ddd6fe;
+
+    --secondary: #262233;
+    --secondary-foreground: #f4f1fa;
+    --muted: #262233;
+    --muted-foreground: #a9a2b6;
+    --accent: #2e2840;
+    --accent-foreground: #f4f1fa;
+
+    --destructive: #e11d48;
+    --destructive-foreground: #fb7185;
+
+    /* Dark-theme containers are tinted down from each semantic; text stays AA. */
+    --coral: #fb7185;
+    --coral-container: #3b1a24;
+    --on-coral-container: #fecdd3;
+    --amber: #fbbf24;
+    --amber-container: #3a2e10;
+    --on-amber-container: #fde68a;
+    --mint: #34d399;
+    --mint-container: #12352a;
+    --on-mint-container: #a7f3d0;
+    --sky: #60a5fa;
+    --sky-container: #172a45;
+    --on-sky-container: #bfdbfe;
+
+    --border: #332e40;
+    --input: #332e40;
+    --ring: #a78bfa;
+
+    --chart-1: #a78bfa;
+    --chart-2: #60a5fa;
+    --chart-3: #34d399;
+    --chart-4: #fbbf24;
+    --chart-5: #fb7185;
+
+    --sidebar: #191622;
+    --sidebar-foreground: #f4f1fa;
+    --sidebar-primary: #a78bfa;
+    --sidebar-primary-foreground: #14121b;
+    --sidebar-accent: #262233;
+    --sidebar-accent-foreground: #f4f1fa;
+    --sidebar-border: #332e40;
+    --sidebar-ring: #a78bfa;
 }
 
 /*
@@ -160,6 +231,32 @@ html[data-density='compact'] {
     }
 
     body {
-        @apply bg-background text-foreground;
+        @apply bg-background font-sans text-foreground;
+    }
+
+    /* Plus Jakarta Sans for interface chrome: headings, buttons, labels, navigation. */
+    h1,
+    h2,
+    h3,
+    h4,
+    button,
+    label,
+    [data-slot='badge'],
+    [data-slot='sidebar-menu-button'],
+    [data-slot='sidebar-menu-sub-button'],
+    [data-slot='sidebar-group-label'] {
+        font-family: var(--font-display);
+    }
+
+    h1,
+    h2,
+    h3 {
+        letter-spacing: -0.01em;
+    }
+
+    kbd,
+    code,
+    samp {
+        font-family: var(--font-mono);
     }
 }

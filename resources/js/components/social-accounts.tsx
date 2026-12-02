@@ -44,7 +44,7 @@ export default function SocialAccounts({
                             <div className="text-sm">
                                 <p className="font-medium">{label}</p>
                                 {isLinked && (
-                                    <p className="text-green-600">
+                                    <p className="text-on-mint-container">
                                         {t('social.connected')}
                                     </p>
                                 )}

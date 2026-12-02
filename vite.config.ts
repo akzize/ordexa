@@ -11,9 +11,14 @@ export default defineConfig({
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
             refresh: true,
+            // Playful Violet type system: Inter for body text, Plus Jakarta Sans for
+            // headings and UI labels, JetBrains Mono for keys, shortcuts and figures.
             fonts: [
-                bunny('Instrument Sans', {
-                    weights: [400, 500, 600],
+                bunny('Inter', { weights: [400, 500, 600] }),
+                bunny('Plus Jakarta Sans', { weights: [500, 600, 700] }),
+                bunny('JetBrains Mono', {
+                    weights: [400, 500],
+                    preload: false,
                 }),
             ],
         }),

@@ -72,8 +72,8 @@ export function formatHistoryValue(
 /** Badge classes per status category; full class names so Tailwind generates them. */
 export const statusCategoryClasses: Record<StatusSummary['category'], string> =
     {
-        todo: 'bg-muted text-muted-foreground',
-        in_progress:
-            'bg-blue-100 text-blue-900 dark:bg-blue-900/40 dark:text-blue-100',
-        done: 'bg-green-100 text-green-900 dark:bg-green-900/40 dark:text-green-100',
+        // Playful Violet semantics: neutral to do, sky in progress, mint done.
+        todo: 'bg-secondary text-secondary-foreground',
+        in_progress: 'bg-sky-container text-on-sky-container',
+        done: 'bg-mint-container text-on-mint-container',
     };
