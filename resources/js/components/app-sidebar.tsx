@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Building2, LayoutGrid } from 'lucide-react';
+import ProjectController from '@/actions/App/Modules/Project/Http/Controllers/ProjectController';
 import WorkspaceController from '@/actions/App/Modules/Workspace/Http/Controllers/WorkspaceController';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -32,6 +33,10 @@ export function AppSidebar() {
             {
                 title: 'nav.overview',
                 href: WorkspaceController.show(workspace),
+            },
+            {
+                title: 'projects.title',
+                href: ProjectController.index(workspace),
             },
         ];
 

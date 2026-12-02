@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Models\User;
 use App\Modules\Audit\Models\AuditLog;
+use App\Modules\Project\Models\Project;
 use App\Modules\Workspace\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 
@@ -24,6 +25,12 @@ class DeleteAccount
                 'user_id' => $user->id,
                 'workspace_ids' => $user->ownedWorkspaces()->pluck('id')->all(),
             ]);
+
+            $workspaceIds = $user->ownedWorkspaces()->pluck('id')->all();
+
+            // Detach nesting first so the self-referencing FK never blocks the delete order.
+            Project::withTrashed()->whereIn('workspace_id', $workspaceIds)->update(['parent_id' => null]);
+            Project::withTrashed()->whereIn('workspace_id', $workspaceIds)->forceDelete();
 
             $user->ownedWorkspaces()->each(fn (Workspace $workspace) => $workspace->delete());
             $user->delete();

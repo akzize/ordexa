@@ -3,6 +3,8 @@
 use App\Http\Controllers\Auth\SocialAccountController;
 use App\Http\Controllers\LocaleController;
 use App\Models\SocialAccount;
+use App\Modules\Project\Http\Controllers\ProjectController;
+use App\Modules\Project\Models\Project;
 use App\Modules\Workspace\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +33,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::middleware('can:update,workspace')->group(function () {
                 Route::get('settings', [WorkspaceController::class, 'edit'])->name('workspaces.edit');
                 Route::patch('settings', [WorkspaceController::class, 'update'])->name('workspaces.update');
+            });
+
+            // {project} resolves only through Workspace::projects(), so another workspace's id is a 404.
+            Route::scopeBindings()->controller(ProjectController::class)->group(function () {
+                Route::get('projects', 'index')->name('projects.index');
+                Route::post('projects', 'store')
+                    ->middleware('can:create,'.Project::class.',workspace')
+                    ->name('projects.store');
+                Route::get('projects/{project}', 'show')->middleware('can:view,project')->name('projects.show');
+
+                Route::middleware('can:update,project')->group(function () {
+                    Route::get('projects/{project}/edit', 'edit')->name('projects.edit');
+                    Route::patch('projects/{project}', 'update')->name('projects.update');
+                    Route::post('projects/{project}/archive', 'archive')->name('projects.archive');
+                    Route::delete('projects/{project}/archive', 'unarchive')->name('projects.unarchive');
+                    Route::delete('projects/{project}', 'destroy')->name('projects.destroy');
+                    Route::post('projects/{project}/restore', 'restore')->withTrashed()->name('projects.restore');
+                });
             });
         });
 
