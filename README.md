@@ -55,7 +55,7 @@ Only connected identities can sign in. A provider identity never creates an acco
 composer ci:check
 ```
 
-This runs the frontend formatter and linter, the TypeScript check, Pint, PHPStan and the Pest test suite. CI runs the same command. Use `composer lint` and `npm run check:fix` to apply formatting fixes.
+This runs the frontend formatter and linter, the TypeScript check, the frontend unit tests (`npm run test`), Pint, PHPStan and the Pest test suite. Frontend tests run in Node with the Vitest bundled in Vite+, and live next to the code as `resources/js/**/*.test.ts`. There's no DOM library yet, so they cover logic only. CI runs the same command. Use `composer lint` and `npm run check:fix` to apply formatting fixes.
 
 Tests use an in-memory SQLite database. The architecture calls for MySQL in integration tests because SQLite handles JSON and FULLTEXT differently. Add MySQL tests when schema work starts.
 
@@ -69,6 +69,10 @@ The interface is in English and French.
 - The locale comes from the `locale` cookie, then the browser's `Accept-Language`, then `APP_LOCALE`. The language switcher on the sign-in pages and in Settings › Appearance sets the cookie.
 
 Don't use the `auth.`, `validation.`, `passwords.` or `pagination.` prefixes for JSON keys. Laravel checks JSON keys first, so these would override its own messages.
+
+## Display preferences
+
+Theme (light, dark or system) and density (comfortable or compact) are set in Settings › Appearance. They're stored in browser cookies, so they apply per device, and the server renders them into `<html>` so the first paint is already correct. Compact density changes Tailwind's `--spacing` variable, which scales every spacing and sizing utility; text size stays the same. The app honours the operating system's reduced-motion setting.
 
 ## Data
 

@@ -25,7 +25,7 @@ test('an owner can open their workspace', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('workspaces/show')
             ->where('workspace', ['id' => $this->aliceWorkspace->id, 'name' => 'Alice HQ'])
-            ->where('currentWorkspace', ['id' => $this->aliceWorkspace->id, 'name' => 'Alice HQ'])
+            ->where('currentWorkspace', ['id' => $this->aliceWorkspace->id, 'name' => 'Alice HQ', 'canUpdate' => true])
             ->where('canUpdate', true));
 });
 

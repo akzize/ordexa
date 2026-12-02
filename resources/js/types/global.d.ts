@@ -12,6 +12,11 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            currentWorkspace: {
+                id: number;
+                name: string;
+                canUpdate: boolean;
+            } | null;
             locale: string;
             locales: string[];
             translations: Record<string, string>;

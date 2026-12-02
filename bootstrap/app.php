@@ -17,7 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        // Set by client-side scripts; HandleAppearance allowlists their values.
+        $middleware->encryptCookies(except: ['appearance', 'density', 'sidebar_state']);
 
         $middleware->web(append: [
             // Logs out sessions whose stored password hash is stale (after "sign out other sessions").
