@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Workspace\Enums\WorkspaceRole;
 use Illuminate\Support\Facades\Hash;
 
 test('the owner can provision a verified account', function () {
@@ -13,7 +14,8 @@ test('the owner can provision a verified account', function () {
 
     expect($user->email)->toBe('owner@example.test')
         ->and($user->email_verified_at)->not->toBeNull()
-        ->and(Hash::check('correct-horse-battery', $user->password))->toBeTrue();
+        ->and(Hash::check('correct-horse-battery', $user->password))->toBeTrue()
+        ->and($user->workspaces()->sole()->roleOf($user))->toBe(WorkspaceRole::Owner);
 });
 
 test('provisioning rejects invalid input without creating an account', function () {

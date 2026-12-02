@@ -2,9 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use App\Modules\Workspace\Models\Workspace;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -24,6 +29,24 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureTenantBindings();
+    }
+
+    /**
+     * {workspace} resolves only among the signed-in user's memberships, so guessing
+     * another tenant's ID is indistinguishable from a missing record (404).
+     */
+    protected function configureTenantBindings(): void
+    {
+        Route::bind('workspace', function (string $value): Workspace {
+            $user = Auth::user();
+
+            if (! $user instanceof User || ! ctype_digit($value)) {
+                throw (new ModelNotFoundException)->setModel(Workspace::class, [$value]);
+            }
+
+            return $user->workspaces()->whereKey((int) $value)->firstOrFail();
+        });
     }
 
     /**
