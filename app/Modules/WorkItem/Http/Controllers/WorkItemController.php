@@ -11,6 +11,7 @@ use App\Modules\WorkItem\Http\Requests\WorkItemRequest;
 use App\Modules\WorkItem\Models\ItemHistory;
 use App\Modules\WorkItem\Models\Status;
 use App\Modules\WorkItem\Models\WorkItem;
+use App\Modules\WorkItem\Queries\WorkItemListQuery;
 use App\Modules\Workspace\Models\Workspace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,6 +24,44 @@ use Inertia\Response;
  */
 class WorkItemController extends Controller
 {
+    /**
+     * Table and list views of one project's items: same query, same rows.
+     */
+    public function index(Request $request, Workspace $workspace, Project $project, WorkItemListQuery $list): Response
+    {
+        $state = WorkItemListQuery::normalize($request->query(), $project);
+        $page = $list->paginate($project, $state);
+
+        return Inertia::render('items/index', [
+            'project' => $project->only('id', 'name'),
+            'state' => $state,
+            'items' => [
+                'data' => array_map(fn (WorkItem $item): array => [
+                    ...self::summary($item),
+                    'parentTitle' => $item->parent?->title,
+                    'updatedAt' => $item->updated_at?->toIso8601String(),
+                ], array_values($page->items())),
+                'total' => $page->total(),
+                'currentPage' => $page->currentPage(),
+                'lastPage' => $page->lastPage(),
+                'prevUrl' => $page->previousPageUrl(),
+                'nextUrl' => $page->nextPageUrl(),
+            ],
+            'statuses' => array_values($project->statuses->map(fn (Status $status): array => $status->summary())->all()),
+            'priorities' => array_column(WorkItemPriority::cases(), 'value'),
+            'categories' => array_column(WorkItemCategory::cases(), 'value'),
+            'options' => [
+                'sorts' => WorkItemListQuery::SORTS,
+                'groups' => WorkItemListQuery::GROUPS,
+                'due' => WorkItemListQuery::DUE,
+                'columns' => WorkItemListQuery::COLUMNS,
+                'defaultColumns' => WorkItemListQuery::DEFAULT_COLUMNS,
+            ],
+            'canUpdate' => $request->user()->can('updateAny', [WorkItem::class, $project]),
+            'canCreate' => $request->user()->can('create', [WorkItem::class, $project]),
+        ]);
+    }
+
     public function store(WorkItemRequest $request, Workspace $workspace, Project $project, SaveWorkItem $save): RedirectResponse
     {
         $save->create($project, $request->user(), $request->validated());

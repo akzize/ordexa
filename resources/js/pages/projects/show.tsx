@@ -157,7 +157,15 @@ export default function ProjectShow({
 
                 {modules.includes('tasks') && (
                     <section className="space-y-2">
-                        <h2 className="font-medium">{t('tasks.title')}</h2>
+                        <div className="flex items-center justify-between gap-2">
+                            <h2 className="font-medium">{t('tasks.title')}</h2>
+                            <Link
+                                href={WorkItemController.index(route)}
+                                className="text-sm text-primary hover:underline"
+                            >
+                                {t('tasks.open_list')}
+                            </Link>
+                        </div>
                         <TaskList
                             route={route}
                             tasks={tasks}
