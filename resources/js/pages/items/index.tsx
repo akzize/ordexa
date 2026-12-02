@@ -122,11 +122,20 @@ export default function ItemsIndex(props: Props) {
                     </div>
                     <OptionTabs
                         label={t('tasks.view_label')}
-                        value={state.view}
-                        onChange={(view) => navigate({ view })}
+                        value={state.view as ListState['view'] | 'board'}
+                        onChange={(view) =>
+                            view === 'board'
+                                ? router.get(
+                                      WorkItemController.board.url(
+                                          projectRoute,
+                                      ),
+                                  )
+                                : navigate({ view })
+                        }
                         options={[
                             { value: 'table', label: t('tasks.view.table') },
                             { value: 'list', label: t('tasks.view.list') },
+                            { value: 'board', label: t('tasks.view.board') },
                         ]}
                     />
                 </div>

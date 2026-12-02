@@ -58,6 +58,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             // {item} resolves only through Project::items() under the scoped project.
             Route::scopeBindings()->controller(WorkItemController::class)->prefix('projects/{project}')->group(function () {
                 Route::get('items', 'index')->middleware('can:view,project')->name('items.index');
+                Route::get('board', 'board')->middleware('can:view,project')->name('items.board');
                 Route::post('items', 'store')
                     ->middleware('can:create,'.WorkItem::class.',project')
                     ->name('items.store');
@@ -65,6 +66,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
                 Route::middleware('can:update,item')->group(function () {
                     Route::patch('items/{item}', 'update')->name('items.update');
+                    Route::patch('items/{item}/move', 'move')->name('items.move');
                     Route::delete('items/{item}', 'destroy')->name('items.destroy');
                     Route::post('items/{item}/restore', 'restore')->withTrashed()->name('items.restore');
                 });
