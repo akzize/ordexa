@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Actions\Fortify\CreateNewUser;
+use App\Modules\Workspace\Actions\EnsurePersonalWorkspace;
 use Illuminate\Console\Command;
 use Illuminate\Validation\ValidationException;
 
@@ -23,7 +24,7 @@ class CreateUser extends Command
      */
     protected $description = 'Provision an account. Public registration is disabled.';
 
-    public function handle(CreateNewUser $creator): int
+    public function handle(CreateNewUser $creator, EnsurePersonalWorkspace $ensureWorkspace): int
     {
         $name = $this->option('name') ?: text('Name', required: true);
         $email = $this->option('email') ?: text('Email', required: true);
@@ -49,6 +50,7 @@ class CreateUser extends Command
 
         // The owner provisions the address directly, so it counts as verified.
         $user->forceFill(['email_verified_at' => now()])->save();
+        $ensureWorkspace->handle($user);
 
         $this->components->info("Created user #{$user->id}.");
 

@@ -12,6 +12,15 @@ Inertia props/forms for navigation and mutations; TanStack Query only for indepe
 
 All workspace routes use `/w/{workspace}`; projects `/w/{workspace}/projects/{project}`. GET list/show, POST create, PATCH update, DELETE trash; restore POST. Nested `/items`, `/documents`, `/reports`, `/time-entries`, `/journal`, `/activity`, `/meetings`, `/repositories`, `/deployments`; `/reports/{report}/export` POST creates export job; private download GET by export ID. `/search`, `/inbox`, `/timer/start`, `/timer/stop` authenticated and scoped. OAuth redirects/callbacks; GitHub webhook separate endpoint, signed and replay-safe. Route model binding scoped; policies independently enforce ownership. Workspace chooser `/workspaces`; account settings `/settings`. No public registration route initially.
 
+## Tenancy as implemented (F04)
+
+- `{workspace}` is the numeric ID. Slugs are unique only per owner, so they can't identify a workspace in a URL. The binding in `AppServiceProvider` resolves the ID only among the signed-in user's memberships. Any other workspace returns 404, so a guessed ID looks the same as one that doesn't exist.
+- Workspace routes go inside the `w/{workspace}` group in `routes/web.php`, which applies `can:view,workspace`. Mutations add `can:update,workspace` or a stricter ability. `WorkspacePolicy` checks membership on its own, so it still protects a route that skips the binding.
+- Child records such as projects must bind with `scopeBindings()` under `{workspace}` and have their own policy. They also need a test that a second tenant gets 404 on read and on write.
+- `EnsurePersonalWorkspace` gives each user an owner workspace. It runs from `user:create`, the seeder and the first dashboard visit, and it's idempotent.
+- `DeleteAccount` deletes the workspaces a user owns. Extend it when modules add workspace data. Their RESTRICT foreign keys make a missed case fail instead of leaving orphaned rows.
+- Domain code lives in `app/Modules/<Domain>`. Models use `#[UseFactory]` and `#[UsePolicy]`. Identity code stays in the starter kit's `app/` locations.
+
 ## Deployment gates
 
 Native PHP, Composer, Node, MySQL locally. Pin supported versions after hPanel check. Build assets and run tests in CI, upload artifact over SSH with protected secrets, run compatible migrations, atomically switch release if host permits, smoke test and rollback code if needed. Webroot must be Laravel public directory only. APP_DEBUG=false, HTTPS, secure cookies. Cron invokes scheduler at supported interval; use bounded queue worker runs with overlap lock, no infinite workers. Verify host limits and backup access. Store backups encrypted outside webroot; offsite recommended. Document restore with isolated test DB. Do not deploy confidential data without authorization.
