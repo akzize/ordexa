@@ -126,4 +126,11 @@ return [
         'table' => 'failed_jobs',
     ],
 
+    /*
+    | Seconds each scheduled `queue:work --stop-when-empty` run may last. Shared
+    | hosting has no persistent workers; keep this below the host's verified cron
+    | execution limit (docs/runtime-proof.md).
+    */
+    'worker_max_time' => (int) env('QUEUE_WORKER_MAX_TIME', 50),
+
 ];
