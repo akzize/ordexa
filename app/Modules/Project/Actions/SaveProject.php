@@ -4,6 +4,7 @@ namespace App\Modules\Project\Actions;
 
 use App\Modules\Project\Enums\ProjectModule;
 use App\Modules\Project\Models\Project;
+use App\Modules\WorkItem\Enums\StatusCategory;
 use App\Modules\Workspace\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -31,6 +32,7 @@ class SaveProject
             $project->save();
 
             $this->syncModules($project, $enabledModules);
+            self::createDefaultStatuses($project);
 
             return $project;
         });
@@ -54,6 +56,28 @@ class SaveProject
 
             return $project;
         });
+    }
+
+    /**
+     * To do / In progress / Done, named in the creator's language. Custom statuses
+     * come with N02.
+     */
+    public static function createDefaultStatuses(Project $project): void
+    {
+        $defaults = [
+            [StatusCategory::Todo, 'slate'],
+            [StatusCategory::InProgress, 'blue'],
+            [StatusCategory::Done, 'green'],
+        ];
+
+        foreach ($defaults as $index => [$category, $color]) {
+            $project->statuses()->create([
+                'name' => __("statuses.{$category->value}"),
+                'category' => $category,
+                'color' => $color,
+                'position' => $index + 1,
+            ]);
+        }
     }
 
     /**

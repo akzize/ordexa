@@ -5,6 +5,8 @@ namespace App\Modules\Project\Models;
 use App\Modules\Project\Enums\ProjectModule;
 use App\Modules\Project\Enums\ProjectStatus;
 use App\Modules\Project\Policies\ProjectPolicy;
+use App\Modules\WorkItem\Models\Status;
+use App\Modules\WorkItem\Models\WorkItem;
 use App\Modules\Workspace\Models\Workspace;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -60,15 +62,6 @@ class Project extends Model
         ];
     }
 
-    /**
-     * Manual progress when chosen; otherwise calculated from leaf tasks (M02). With no
-     * tasks there is nothing to calculate, so the result is null, not 0 (PRD §4).
-     */
-    public function progress(): ?int
-    {
-        return $this->progress_mode === self::PROGRESS_MANUAL ? $this->manual_progress : null;
-    }
-
     public function isArchived(): bool
     {
         return $this->archived_at !== null;
@@ -106,6 +99,29 @@ class Project extends Model
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id');
+    }
+
+    /**
+     * @return HasMany<Status, $this>
+     */
+    public function statuses(): HasMany
+    {
+        return $this->hasMany(Status::class)->orderBy('position');
+    }
+
+    /**
+     * Work items; also the scope for {item} route bindings under {project}.
+     *
+     * @return HasMany<WorkItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(WorkItem::class);
+    }
+
+    public function hasModule(ProjectModule $module): bool
+    {
+        return in_array($module->value, $this->enabledModules(), true);
     }
 
     /**

@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Modules\WorkItem\Policies;
+
+use App\Models\User;
+use App\Modules\Project\Enums\ProjectModule;
+use App\Modules\Project\Models\Project;
+use App\Modules\WorkItem\Models\WorkItem;
+use App\Modules\Workspace\Enums\WorkspaceRole;
+
+/**
+ * Members read; the workspace owner writes. Archived projects are read-only, and
+ * new tasks need the project's tasks module. Checked on top of scoped bindings.
+ */
+class WorkItemPolicy
+{
+    public function view(User $user, WorkItem $item): bool
+    {
+        return $item->project->workspace->roleOf($user) !== null;
+    }
+
+    public function create(User $user, Project $project): bool
+    {
+        return $this->canWrite($user, $project) && $project->hasModule(ProjectModule::Tasks);
+    }
+
+    public function update(User $user, WorkItem $item): bool
+    {
+        return $this->canWrite($user, $item->project);
+    }
+
+    private function canWrite(User $user, Project $project): bool
+    {
+        return ! $project->isArchived() && $project->workspace->roleOf($user) === WorkspaceRole::Owner;
+    }
+}

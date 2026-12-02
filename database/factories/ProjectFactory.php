@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Modules\Project\Actions\SaveProject;
 use App\Modules\Project\Enums\ProjectModule;
 use App\Modules\Project\Enums\ProjectStatus;
 use App\Modules\Project\Models\Project;
@@ -38,6 +39,8 @@ class ProjectFactory extends Factory
             foreach (ProjectModule::values() as $key) {
                 $project->modules()->create(['module_key' => $key, 'enabled' => true]);
             }
+
+            SaveProject::createDefaultStatuses($project);
         });
     }
 

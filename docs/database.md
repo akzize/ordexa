@@ -249,3 +249,42 @@ Seed owner only via environment/config or CLI, no default passwords; create synt
 ## Caveats
 
 Schema covers planned domains but is not an executed or exhaustively validated migration set; exact scoped key columns and constraints must be finalized during each slice. Future tables are not to be created upfront. Templates are shared with MVP reports despite future advanced template features.
+
+## Implementation notes
+
+These record the decisions made when tables were implemented. The migrations are the source of truth.
+
+**Composite scoped keys**
+
+- `projects` has `unique(workspace_id, id)`, and `(workspace_id, parent_id)` references it.
+- `statuses` and `work_items` have `unique(project_id, id)`. `work_items` references them through `(project_id, parent_id)` and `(project_id, status_id)`.
+- Cross-tenant and cross-project nesting is therefore rejected by the database, as well as by validation and policies.
+
+**Deviations from the RESTRICT default**
+
+| Table and key                                                                         | Rule                      | Why                          |
+| ------------------------------------------------------------------------------------- | ------------------------- | ---------------------------- |
+| `audit_logs` actor and workspace                                                      | SET NULL                  | the trail outlives deletions |
+| `activities` workspace and project                                                    | CASCADE                   | derived feed data            |
+| `statuses`, `project_modules`, `item_history`, `workspace_members`, `social_accounts` | CASCADE with their parent | dependent rows               |
+| `work_items` creator and assignee                                                     | SET NULL                  | items survive user deletion  |
+
+**Deferred foreign keys**
+
+- `projects.cover_file_id`, `work_items.content_id` and `work_items.cover_file_id` exist without FKs until `files` and `contents` arrive in M06.
+
+**Value sets**
+
+- Status categories: `todo`, `in_progress`, `done`. New projects get one status of each.
+- Project statuses: `planned`, `active`, `on_hold`, `completed`.
+- Priorities: `low`, `medium`, `high`, `urgent`.
+- Work item categories follow PRD §4.
+
+**`work_items`**
+
+- The schema proposes trashable items, so `work_items` has `deleted_at`.
+
+**Progress**
+
+- Calculated progress is completed leaf tasks over all live leaf tasks, rounded down. With no tasks it's `null`.
+- A leaf is a live task with no live subtasks.

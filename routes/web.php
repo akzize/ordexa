@@ -5,6 +5,8 @@ use App\Http\Controllers\LocaleController;
 use App\Models\SocialAccount;
 use App\Modules\Project\Http\Controllers\ProjectController;
 use App\Modules\Project\Models\Project;
+use App\Modules\WorkItem\Http\Controllers\WorkItemController;
+use App\Modules\WorkItem\Models\WorkItem;
 use App\Modules\Workspace\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
@@ -50,6 +52,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
                     Route::delete('projects/{project}/archive', 'unarchive')->name('projects.unarchive');
                     Route::delete('projects/{project}', 'destroy')->name('projects.destroy');
                     Route::post('projects/{project}/restore', 'restore')->withTrashed()->name('projects.restore');
+                });
+            });
+
+            // {item} resolves only through Project::items() under the scoped project.
+            Route::scopeBindings()->controller(WorkItemController::class)->prefix('projects/{project}')->group(function () {
+                Route::post('items', 'store')
+                    ->middleware('can:create,'.WorkItem::class.',project')
+                    ->name('items.store');
+                Route::get('items/{item}', 'show')->middleware('can:view,item')->name('items.show');
+
+                Route::middleware('can:update,item')->group(function () {
+                    Route::patch('items/{item}', 'update')->name('items.update');
+                    Route::delete('items/{item}', 'destroy')->name('items.destroy');
+                    Route::post('items/{item}/restore', 'restore')->withTrashed()->name('items.restore');
                 });
             });
         });
