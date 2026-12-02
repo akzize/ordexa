@@ -3,9 +3,11 @@
 namespace Database\Factories;
 
 use App\Modules\Project\Models\Project;
+use App\Modules\WorkItem\Enums\BugSeverity;
 use App\Modules\WorkItem\Enums\StatusCategory;
 use App\Modules\WorkItem\Enums\WorkItemCategory;
 use App\Modules\WorkItem\Enums\WorkItemPriority;
+use App\Modules\WorkItem\Models\BugDetail;
 use App\Modules\WorkItem\Models\WorkItem;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -39,6 +41,17 @@ class WorkItemFactory extends Factory
             'status_id' => $project->statuses()->where('category', $category)->value('id'),
             'completed_at' => $category === StatusCategory::Done ? now() : null,
         ]);
+    }
+
+    /** A bug with its detail row; resolved_at follows completed_at as in SaveWorkItem. */
+    public function bug(BugSeverity $severity = BugSeverity::Minor): static
+    {
+        return $this->state(['type' => WorkItem::TYPE_BUG, 'category' => WorkItemCategory::BugFix])
+            ->afterCreating(function (WorkItem $item) use ($severity): void {
+                $detail = new BugDetail(['severity' => $severity]);
+                $detail->resolved_at = $item->completed_at;
+                $item->bug()->save($detail);
+            });
     }
 
     public function childOf(WorkItem $parent, StatusCategory $category = StatusCategory::Todo): static

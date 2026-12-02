@@ -62,6 +62,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 Route::post('items', 'store')
                     ->middleware('can:create,'.WorkItem::class.',project')
                     ->name('items.store');
+                Route::post('bugs', 'storeBug')
+                    ->middleware('can:createBug,'.WorkItem::class.',project')
+                    ->name('bugs.store');
                 Route::get('items/{item}', 'show')->middleware('can:view,item')->name('items.show');
 
                 Route::middleware('can:update,item')->group(function () {
@@ -69,6 +72,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
                     Route::patch('items/{item}/move', 'move')->name('items.move');
                     Route::delete('items/{item}', 'destroy')->name('items.destroy');
                     Route::post('items/{item}/restore', 'restore')->withTrashed()->name('items.restore');
+                    // {link} resolves only through the item's own links (WorkItem::links()).
+                    Route::post('items/{item}/links', 'link')->name('items.links.store');
+                    Route::delete('items/{item}/links/{link}', 'unlink')->name('items.links.destroy');
                 });
             });
         });

@@ -13,6 +13,7 @@ use App\Modules\Project\Enums\ProjectStatus;
 use App\Modules\Project\Http\Requests\ProjectRequest;
 use App\Modules\Project\Models\Project;
 use App\Modules\Project\Queries\ProjectProgress;
+use App\Modules\WorkItem\Enums\BugSeverity;
 use App\Modules\WorkItem\Http\Controllers\WorkItemController;
 use App\Modules\WorkItem\Models\WorkItem;
 use App\Modules\Workspace\Models\Workspace;
@@ -72,12 +73,23 @@ class ProjectController extends Controller
             'modules' => $project->enabledModules(),
             'canUpdate' => $request->user()->can('update', $project),
             'tasks' => $project->hasModule(ProjectModule::Tasks)
-                ? $project->items()->whereNull('parent_id')->with('status')->orderBy('position')->get()
+                ? $project->items()->where('type', WorkItem::TYPE_TASK)->whereNull('parent_id')->with('status')->orderBy('position')->get()
                     ->map(fn (WorkItem $item): array => WorkItemController::summary($item))->all()
                 : [],
-            'trashedTasks' => array_values($project->items()->onlyTrashed()->with('status')->latest('deleted_at')->limit(20)->get()
+            // Open bugs first, most severe first, then the most recently reported.
+            'bugs' => $project->hasModule(ProjectModule::Bugs)
+                ? array_values($project->items()->where('type', WorkItem::TYPE_BUG)->with(['status', 'bug'])->latest('id')->get()
+                    ->sortBy(fn (WorkItem $item): array => [
+                        $item->completed_at === null ? 0 : 1,
+                        array_search($item->bug?->severity, BugSeverity::cases(), true),
+                    ])
+                    ->map(fn (WorkItem $item): array => WorkItemController::summary($item))->all())
+                : [],
+            'trashedTasks' => array_values($project->items()->onlyTrashed()->with(['status', 'bug'])->latest('deleted_at')->limit(20)->get()
                 ->map(fn (WorkItem $item): array => WorkItemController::summary($item))->all()),
             'canCreateTask' => $request->user()->can('create', [WorkItem::class, $project]),
+            'canCreateBug' => $request->user()->can('createBug', [WorkItem::class, $project]),
+            'severities' => BugSeverity::values(),
             'activity' => $project->hasModule(ProjectModule::Activity) ? $this->recentActivity($project) : [],
         ]);
     }

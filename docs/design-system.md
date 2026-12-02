@@ -15,7 +15,8 @@ The owner's visual identity, followed by every UI slice. The spec below is the s
 **Status colours**
 
 - To do uses the neutral surface, in progress uses sky, and done uses mint (`resources/js/lib/tasks.ts`).
-- Bugs and blockers use coral (M05). Deadlines and warnings use amber.
+- Bugs and blockers use coral. Deadlines and warnings use amber.
+- Bug severity (`severityClasses` in `resources/js/lib/tasks.ts`): critical is coral, major is amber, minor is the neutral surface and trivial is muted. A coral bug icon (`BugMarker`) marks bugs wherever they are listed with tasks.
 
 **Type**
 
@@ -50,8 +51,12 @@ The app shell and the workspace dashboard follow the owner's Stitch mock-ups: [d
     - Density switch, light/dark toggle and "New project" on the right.
     - On small screens, the brand and a menu button replace the breadcrumbs.
 - **Bottom navigation (below `md`):** Home, Projects, Settings and Menu.
-- **Dashboard (`workspaces/show`):** welcome banner with doodle, active project cards, upcoming deadlines and recent activity. It shows only real, workspace-scoped data (`WorkspaceDashboard`).
-- **Server-side rendering:** text that depends on the clock or the user's timezone (greeting, today's date, "5 minutes ago", Today or Overdue) renders after hydration through `useNow()`. The resolved light or dark theme does the same through `useHydrated()`. Without this, SSR output and the browser's first render would not match.
+- **Dashboard (`workspaces/show`):** welcome banner with doodle, active project cards, upcoming deadlines, open bugs and recent activity. It shows only real, workspace-scoped data (`WorkspaceDashboard`).
+- **Server-side rendering:** the server can't know the viewer's timezone, so text that depends on it renders after hydration. Without this, SSR output and the browser's first render would not match.
+    - Clock-dependent text (greeting, today's date, "5 minutes ago", Today or Overdue) uses `useNow()`.
+    - Stored timestamps such as history, activity and "updated" dates use `<LocalTime>`.
+    - The resolved light or dark theme uses `useHydrated()`.
+    - Plain `YYYY-MM-DD` dates are safe to format directly.
 - **Breakpoint:** the shell switches at `md` (768px), the shadcn sidebar's breakpoint. The spec says 1024px.
 
 **Not adopted yet**
@@ -60,7 +65,6 @@ The app shell and the workspace dashboard follow the owner's Stitch mock-ups: [d
 - Mock-up widgets whose features don't exist yet. Each joins the dashboard with its own backlog item:
     - completion chart (M13)
     - time tracking and timer (M10)
-    - open bugs (M05)
     - mini calendar (M12)
     - recent documents (M07)
     - `⌘K` palette (M14)

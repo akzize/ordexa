@@ -3,6 +3,7 @@ import type { TaskSummary } from '@/lib/tasks';
 /** Mirrors WorkItemListQuery::normalize(). */
 export type ListState = {
     view: 'table' | 'list';
+    type: 'task' | 'bug' | null;
     status: number[];
     priority: string[];
     category: string[];
@@ -21,6 +22,7 @@ export type ListItem = TaskSummary & {
 
 const DEFAULTS: Omit<ListState, 'columns'> & { columns: string | null } = {
     view: 'table',
+    type: null,
     status: [],
     priority: [],
     category: [],

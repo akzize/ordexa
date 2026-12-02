@@ -1,3 +1,25 @@
+export type BugSeverity = 'critical' | 'major' | 'minor' | 'trivial';
+
+/** Bug-only fields (BugDetail::summary on the server). */
+export type BugDetails = {
+    severity: BugSeverity;
+    steps: string | null;
+    expected: string | null;
+    actual: string | null;
+    affectedVersion: string | null;
+    environment: string | null;
+    resolution: string | null;
+    resolvedAt: string | null;
+};
+
+/** Severity badge classes; coral for urgent bugs per the design system. */
+export const severityClasses: Record<BugSeverity, string> = {
+    critical: 'bg-coral-container text-on-coral-container',
+    major: 'bg-amber-container text-on-amber-container',
+    minor: 'bg-secondary text-secondary-foreground',
+    trivial: 'bg-muted text-muted-foreground',
+};
+
 export type StatusSummary = {
     id: number;
     name: string;
@@ -8,6 +30,9 @@ export type StatusSummary = {
 export type TaskSummary = {
     id: number;
     parentId: number | null;
+    type: 'task' | 'bug';
+    /** Set for bugs only. */
+    severity: BugSeverity | null;
     title: string;
     status: StatusSummary;
     priority: string;
@@ -60,6 +85,8 @@ export function formatHistoryValue(
             return t(`tasks.priority.${text}`);
         case 'category':
             return t(`tasks.category.${text}`);
+        case 'severity':
+            return t(`bugs.severity.${text}`);
         case 'due_at':
             return formatDate(text);
         case 'estimated_minutes':

@@ -10,7 +10,8 @@ use App\Modules\Workspace\Enums\WorkspaceRole;
 
 /**
  * Members read; the workspace owner writes. Archived projects are read-only, and
- * new tasks need the project's tasks module. Checked on top of scoped bindings.
+ * new tasks and bugs need the project's tasks or bugs module. Checked on top of
+ * scoped bindings.
  */
 class WorkItemPolicy
 {
@@ -22,6 +23,12 @@ class WorkItemPolicy
     public function create(User $user, Project $project): bool
     {
         return $this->canWrite($user, $project) && $project->hasModule(ProjectModule::Tasks);
+    }
+
+    /** Reporting a bug needs the project's bugs module, as tasks need theirs. */
+    public function createBug(User $user, Project $project): bool
+    {
+        return $this->canWrite($user, $project) && $project->hasModule(ProjectModule::Bugs);
     }
 
     public function update(User $user, WorkItem $item): bool

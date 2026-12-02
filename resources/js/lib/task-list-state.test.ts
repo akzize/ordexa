@@ -6,6 +6,7 @@ const DEFAULT_COLUMNS = ['status', 'priority'];
 
 const state: ListState = {
     view: 'table',
+    type: null,
     status: [],
     priority: [],
     category: [],
@@ -20,6 +21,8 @@ const state: ListState = {
 const item = (id: number, statusId: number, priority: string): ListItem => ({
     id,
     parentId: null,
+    type: 'task',
+    severity: null,
     title: `Task ${id}`,
     status: { id: statusId, name: 'S', category: 'todo', color: 'slate' },
     priority,

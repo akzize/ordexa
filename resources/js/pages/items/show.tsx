@@ -1,8 +1,10 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
-import { Trash2 } from 'lucide-react';
+import { Link as LinkIcon, Trash2, X } from 'lucide-react';
 import ProjectController from '@/actions/App/Modules/Project/Http/Controllers/ProjectController';
 import WorkItemController from '@/actions/App/Modules/WorkItem/Http/Controllers/WorkItemController';
+import { BugMarker, SeverityBadge } from '@/components/bug-badges';
 import InputError from '@/components/input-error';
+import { LocalTime } from '@/components/local-time';
 import { NativeSelect } from '@/components/native-select';
 import { TaskList } from '@/components/task-list';
 import { Button } from '@/components/ui/button';
@@ -17,9 +19,18 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { useHydrated } from '@/hooks/use-hydrated';
 import { useTranslation } from '@/hooks/use-translation';
-import { formatHistoryValue } from '@/lib/tasks';
-import type { HistoryEntry, StatusSummary, TaskSummary } from '@/lib/tasks';
+import { formatHistoryValue, statusCategoryClasses } from '@/lib/tasks';
+import type {
+    BugDetails,
+    BugSeverity,
+    HistoryEntry,
+    StatusSummary,
+    TaskSummary,
+} from '@/lib/tasks';
+import { cn } from '@/lib/utils';
 
 type Props = {
     project: { id: number; name: string };
@@ -27,7 +38,12 @@ type Props = {
         creator: string | null;
         createdAt: string | null;
         parent: { id: number; title: string } | null;
+        bug: BugDetails | null;
     };
+    links: { id: number; item: TaskSummary }[];
+    linkedFrom: TaskSummary[];
+    linkOptions: { id: number; type: TaskSummary['type']; title: string }[];
+    severities: BugSeverity[];
     subtasks: TaskSummary[];
     history: HistoryEntry[];
     statuses: StatusSummary[];
@@ -41,6 +57,10 @@ type Props = {
 export default function ItemShow({
     project,
     item,
+    links,
+    linkedFrom,
+    linkOptions,
+    severities,
     subtasks,
     history,
     statuses,
@@ -51,6 +71,7 @@ export default function ItemShow({
     canCreateSubtask,
 }: Props) {
     const { t, locale } = useTranslation();
+    const hydrated = useHydrated();
     const { currentWorkspace, errors } = usePage().props;
     const projectRoute = {
         workspace: currentWorkspace?.id ?? 0,
@@ -85,7 +106,27 @@ export default function ItemShow({
                             </Link>
                         </p>
                     )}
-                    <h1 className="text-xl font-semibold">{item.title}</h1>
+                    <h1 className="flex items-center gap-2 text-xl font-semibold">
+                        {item.bug && <BugMarker className="size-5" />}
+                        {item.title}
+                    </h1>
+                    {item.bug && (
+                        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                            <SeverityBadge severity={item.bug.severity} />
+                            {item.bug.resolvedAt && (
+                                <span className="inline-flex items-center rounded-full bg-mint-container px-2 py-0.5 font-display text-label-sm text-on-mint-container">
+                                    {/* A timestamp: formatted in the viewer's timezone, after hydration. */}
+                                    {t('bugs.resolved_on', {
+                                        date: hydrated
+                                            ? new Date(
+                                                  item.bug.resolvedAt,
+                                              ).toLocaleDateString(locale)
+                                            : '',
+                                    })}
+                                </span>
+                            )}
+                        </div>
+                    )}
                     {item.creator && (
                         <p className="text-sm text-muted-foreground">
                             {t('tasks.created_by', { name: item.creator })}
@@ -242,6 +283,14 @@ export default function ItemShow({
                                     />
                                 </Field>
 
+                                {item.bug && (
+                                    <BugFields
+                                        bug={item.bug}
+                                        severities={severities}
+                                        errors={formErrors}
+                                    />
+                                )}
+
                                 {canUpdate && (
                                     <div className="flex gap-2 sm:col-span-2">
                                         <Button
@@ -257,6 +306,48 @@ export default function ItemShow({
                         )}
                     </Form>
                 </section>
+
+                {item.bug && (
+                    <RelatedItems
+                        itemRoute={itemRoute}
+                        projectRoute={projectRoute}
+                        links={links}
+                        options={linkOptions}
+                        canUpdate={canUpdate}
+                    />
+                )}
+
+                {linkedFrom.length > 0 && (
+                    <section className="space-y-2">
+                        <h2 className="font-medium">{t('bugs.linked_from')}</h2>
+                        <ul className="divide-y rounded-lg border">
+                            {linkedFrom.map((source) => (
+                                <li
+                                    key={source.id}
+                                    className="flex items-center gap-3 px-3 py-2"
+                                >
+                                    {source.severity && (
+                                        <SeverityBadge
+                                            severity={source.severity}
+                                        />
+                                    )}
+                                    <Link
+                                        href={WorkItemController.show({
+                                            ...projectRoute,
+                                            item: source.id,
+                                        })}
+                                        className="min-w-0 flex-1 truncate hover:underline"
+                                    >
+                                        {source.title}
+                                    </Link>
+                                    <span className="text-xs text-muted-foreground">
+                                        {source.status.name}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
 
                 <section className="space-y-2">
                     <h2 className="font-medium">{t('tasks.subtasks')}</h2>
@@ -280,17 +371,10 @@ export default function ItemShow({
                         <ol className="space-y-1 text-sm">
                             {history.map((entry) => (
                                 <li key={entry.id} className="flex gap-3">
-                                    <time
-                                        dateTime={entry.occurredAt}
+                                    <LocalTime
+                                        value={entry.occurredAt}
                                         className="shrink-0 text-muted-foreground tabular-nums"
-                                    >
-                                        {new Date(
-                                            entry.occurredAt,
-                                        ).toLocaleString(locale, {
-                                            dateStyle: 'short',
-                                            timeStyle: 'short',
-                                        })}
-                                    </time>
+                                    />
                                     <span>
                                         {t('tasks.change', {
                                             field: t(
@@ -356,6 +440,216 @@ function TrashTaskDialog({
                 </Form>
             </DialogContent>
         </Dialog>
+    );
+}
+
+/** Bug-only inputs inside the item form (same form, same Save button). */
+function BugFields({
+    bug,
+    severities,
+    errors,
+}: {
+    bug: BugDetails;
+    severities: BugSeverity[];
+    errors: Record<string, string | undefined>;
+}) {
+    const { t } = useTranslation();
+    const text = (
+        name: 'steps' | 'expected' | 'actual' | 'resolution',
+        value: string | null,
+    ) => (
+        <Field
+            id={name}
+            label={t(`bugs.field.${name}`)}
+            error={errors[name]}
+            wide
+        >
+            <Textarea
+                id={name}
+                name={name}
+                defaultValue={value ?? ''}
+                maxLength={10000}
+                rows={3}
+            />
+        </Field>
+    );
+
+    return (
+        <>
+            <Field
+                id="severity"
+                label={t('bugs.severity')}
+                error={errors.severity}
+            >
+                <NativeSelect
+                    id="severity"
+                    name="severity"
+                    defaultValue={bug.severity}
+                >
+                    {severities.map((severity) => (
+                        <option key={severity} value={severity}>
+                            {t(`bugs.severity.${severity}`)}
+                        </option>
+                    ))}
+                </NativeSelect>
+            </Field>
+            <Field
+                id="affected_version"
+                label={t('bugs.field.affected_version')}
+                error={errors.affected_version}
+            >
+                <Input
+                    id="affected_version"
+                    name="affected_version"
+                    defaultValue={bug.affectedVersion ?? ''}
+                    maxLength={100}
+                />
+            </Field>
+            <Field
+                id="environment"
+                label={t('bugs.field.environment')}
+                error={errors.environment}
+                wide
+            >
+                <Input
+                    id="environment"
+                    name="environment"
+                    defaultValue={bug.environment ?? ''}
+                    maxLength={255}
+                    placeholder={t('bugs.environment_placeholder')}
+                />
+            </Field>
+            {text('steps', bug.steps)}
+            {text('expected', bug.expected)}
+            {text('actual', bug.actual)}
+            {text('resolution', bug.resolution)}
+        </>
+    );
+}
+
+/** A bug's related items: list with remove buttons, plus an add form. */
+function RelatedItems({
+    itemRoute,
+    projectRoute,
+    links,
+    options,
+    canUpdate,
+}: {
+    itemRoute: { workspace: number; project: number; item: number };
+    projectRoute: { workspace: number; project: number };
+    links: { id: number; item: TaskSummary }[];
+    options: { id: number; type: TaskSummary['type']; title: string }[];
+    canUpdate: boolean;
+}) {
+    const { t } = useTranslation();
+
+    return (
+        <section className="space-y-3">
+            <h2 className="font-medium">{t('bugs.related')}</h2>
+            {links.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                    {t('bugs.no_related')}
+                </p>
+            ) : (
+                <ul className="divide-y rounded-lg border">
+                    {links.map((link) => (
+                        <li
+                            key={link.id}
+                            className="flex items-center gap-3 px-3 py-2"
+                        >
+                            {link.item.type === 'bug' && <BugMarker />}
+                            <Link
+                                href={WorkItemController.show({
+                                    ...projectRoute,
+                                    item: link.item.id,
+                                })}
+                                className={cn(
+                                    'min-w-0 flex-1 truncate hover:underline',
+                                    link.item.status.category === 'done' &&
+                                        'text-muted-foreground line-through',
+                                )}
+                            >
+                                {link.item.title}
+                            </Link>
+                            <span
+                                className={cn(
+                                    'shrink-0 rounded px-2 py-0.5 text-xs font-medium',
+                                    statusCategoryClasses[
+                                        link.item.status.category
+                                    ],
+                                )}
+                            >
+                                {link.item.status.name}
+                            </span>
+                            {canUpdate && (
+                                <Form
+                                    {...WorkItemController.unlink.form({
+                                        ...itemRoute,
+                                        link: link.id,
+                                    })}
+                                    options={{ preserveScroll: true }}
+                                >
+                                    {({ processing }) => (
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            className="size-7"
+                                            disabled={processing}
+                                            aria-label={t('bugs.unlink', {
+                                                title: link.item.title,
+                                            })}
+                                        >
+                                            <X aria-hidden="true" />
+                                        </Button>
+                                    )}
+                                </Form>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            {canUpdate && options.length > 0 && (
+                <Form
+                    {...WorkItemController.link.form(itemRoute)}
+                    resetOnSuccess
+                    options={{ preserveScroll: true }}
+                    className="flex flex-wrap gap-2"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <div className="min-w-48 flex-1">
+                                <NativeSelect
+                                    name="target_id"
+                                    aria-label={t('bugs.link_item')}
+                                    required
+                                    defaultValue=""
+                                >
+                                    <option value="" disabled>
+                                        {t('bugs.link_item')}
+                                    </option>
+                                    {options.map((option) => (
+                                        <option
+                                            key={option.id}
+                                            value={option.id}
+                                        >
+                                            {option.type === 'bug'
+                                                ? `${t('bugs.bug')}: ${option.title}`
+                                                : option.title}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                                <InputError message={errors.target_id} />
+                            </div>
+                            <Button variant="outline" disabled={processing}>
+                                <LinkIcon aria-hidden="true" />
+                                {t('bugs.link')}
+                            </Button>
+                        </>
+                    )}
+                </Form>
+            )}
+        </section>
     );
 }
 

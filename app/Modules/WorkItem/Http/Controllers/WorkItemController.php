@@ -5,17 +5,20 @@ namespace App\Modules\WorkItem\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Project\Models\Project;
 use App\Modules\WorkItem\Actions\SaveWorkItem;
+use App\Modules\WorkItem\Enums\BugSeverity;
 use App\Modules\WorkItem\Enums\WorkItemCategory;
 use App\Modules\WorkItem\Enums\WorkItemPriority;
 use App\Modules\WorkItem\Http\Requests\MoveWorkItemRequest;
 use App\Modules\WorkItem\Http\Requests\WorkItemRequest;
 use App\Modules\WorkItem\Models\ItemHistory;
+use App\Modules\WorkItem\Models\ItemLink;
 use App\Modules\WorkItem\Models\Status;
 use App\Modules\WorkItem\Models\WorkItem;
 use App\Modules\WorkItem\Queries\WorkItemListQuery;
 use App\Modules\Workspace\Models\Workspace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -55,6 +58,7 @@ class WorkItemController extends Controller
                 'sorts' => WorkItemListQuery::SORTS,
                 'groups' => WorkItemListQuery::GROUPS,
                 'due' => WorkItemListQuery::DUE,
+                'types' => WorkItemListQuery::TYPES,
                 'columns' => WorkItemListQuery::COLUMNS,
                 'defaultColumns' => WorkItemListQuery::DEFAULT_COLUMNS,
             ],
@@ -69,7 +73,7 @@ class WorkItemController extends Controller
     public function board(Request $request, Workspace $workspace, Project $project): Response
     {
         $items = $project->items()
-            ->with(['status', 'parent:id,title'])
+            ->with(['status', 'bug', 'parent:id,title'])
             ->orderBy('position')
             ->orderBy('id')
             ->get()
@@ -104,9 +108,17 @@ class WorkItemController extends Controller
         return back();
     }
 
+    public function storeBug(WorkItemRequest $request, Workspace $workspace, Project $project, SaveWorkItem $save): RedirectResponse
+    {
+        $save->create($project, $request->user(), $request->validated(), WorkItem::TYPE_BUG);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('toast.bug_created')]);
+
+        return back();
+    }
+
     public function show(Request $request, Workspace $workspace, Project $project, WorkItem $item): Response
     {
-        $item->load(['status', 'parent', 'creator:id,name']);
+        $item->load(['status', 'parent', 'creator:id,name', 'bug']);
 
         return Inertia::render('items/show', [
             'project' => $project->only('id', 'name'),
@@ -115,8 +127,11 @@ class WorkItemController extends Controller
                 'creator' => $item->creator?->name,
                 'createdAt' => $item->created_at?->toIso8601String(),
                 'parent' => $item->parent?->only('id', 'title'),
+                'bug' => $item->bug?->summary(),
             ],
-            'subtasks' => array_values($item->children()->with('status')->orderBy('position')->get()->map(self::summary(...))->all()),
+            ...$this->links($project, $item),
+            'severities' => BugSeverity::values(),
+            'subtasks' => array_values($item->children()->with(['status', 'bug'])->orderBy('position')->get()->map(self::summary(...))->all()),
             'history' => array_values($item->history()->with('actor:id,name')->latest('occurred_at')->latest('id')->limit(50)->get()
                 ->map(fn (ItemHistory $entry): array => [
                     'id' => $entry->id,
@@ -138,7 +153,30 @@ class WorkItemController extends Controller
     public function update(WorkItemRequest $request, Workspace $workspace, Project $project, WorkItem $item, SaveWorkItem $save): RedirectResponse
     {
         $save->update($item, $request->user(), $request->validated());
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('toast.task_updated')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($item->isBug() ? 'toast.bug_updated' : 'toast.task_updated')]);
+
+        return back();
+    }
+
+    /**
+     * Relates the bug to another live item of the same project.
+     */
+    public function link(Request $request, Workspace $workspace, Project $project, WorkItem $item, SaveWorkItem $save): RedirectResponse
+    {
+        $validated = $request->validate([
+            'target_id' => ['required', 'integer', Rule::exists('work_items', 'id')
+                ->where('project_id', $project->id)
+                ->whereNull('deleted_at')],
+        ]);
+
+        $save->link($item, (int) $validated['target_id']);
+
+        return back();
+    }
+
+    public function unlink(Workspace $workspace, Project $project, WorkItem $item, ItemLink $link, SaveWorkItem $save): RedirectResponse
+    {
+        $save->unlink($link);
 
         return back();
     }
@@ -146,7 +184,7 @@ class WorkItemController extends Controller
     public function destroy(Request $request, Workspace $workspace, Project $project, WorkItem $item, SaveWorkItem $save): RedirectResponse
     {
         $save->trash($item, $request->user());
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('toast.task_trashed')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($item->isBug() ? 'toast.bug_trashed' : 'toast.task_trashed')]);
 
         return redirect()->route('projects.show', [$workspace, $project]);
     }
@@ -154,12 +192,14 @@ class WorkItemController extends Controller
     public function restore(Request $request, Workspace $workspace, Project $project, WorkItem $item, SaveWorkItem $save): RedirectResponse
     {
         $save->restore($item, $request->user());
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('toast.task_restored')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($item->isBug() ? 'toast.bug_restored' : 'toast.task_restored')]);
 
         return back();
     }
 
     /**
+     * Callers eager-load `status` and `bug`.
+     *
      * @return array<string, mixed>
      */
     public static function summary(WorkItem $item): array
@@ -167,6 +207,8 @@ class WorkItemController extends Controller
         return [
             'id' => $item->id,
             'parentId' => $item->parent_id,
+            'type' => $item->type,
+            'severity' => $item->isBug() ? $item->bug?->severity->value : null,
             'title' => $item->title,
             'status' => $item->status->summary(),
             'priority' => $item->priority->value,
@@ -175,6 +217,39 @@ class WorkItemController extends Controller
             'estimatedMinutes' => $item->estimated_minutes,
             'completedAt' => $item->completed_at?->toIso8601String(),
             'deletedAt' => $item->deleted_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * A bug's related items, the bugs that link to this item, and (for bugs that
+     * may still gain links) the live items of the project that can be linked.
+     *
+     * @return array<string, mixed>
+     */
+    private function links(Project $project, WorkItem $item): array
+    {
+        $links = $item->links()->with('target.status', 'target.bug')->get()
+            ->filter(fn (ItemLink $link): bool => $link->target !== null);
+        $linkedIds = $links->pluck('target_id')->all();
+
+        return [
+            'links' => array_values($links->map(fn (ItemLink $link): array => [
+                'id' => $link->id,
+                'item' => self::summary($link->target),
+            ])->all()),
+            'linkedFrom' => array_values($item->backlinks()->with('source.status', 'source.bug')->get()
+                ->filter(fn (ItemLink $link): bool => $link->source !== null)
+                ->map(fn (ItemLink $link): array => self::summary($link->source))
+                ->all()),
+            'linkOptions' => $item->isBug()
+                ? array_values($project->items()
+                    ->whereKeyNot($item->id)
+                    ->whereNotIn('id', $linkedIds)
+                    ->orderBy('title')
+                    ->get(['id', 'type', 'title'])
+                    ->map(fn (WorkItem $candidate): array => $candidate->only('id', 'type', 'title'))
+                    ->all())
+                : [],
         ];
     }
 

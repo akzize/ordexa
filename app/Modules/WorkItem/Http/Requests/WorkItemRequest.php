@@ -3,8 +3,10 @@
 namespace App\Modules\WorkItem\Http\Requests;
 
 use App\Modules\Project\Models\Project;
+use App\Modules\WorkItem\Enums\BugSeverity;
 use App\Modules\WorkItem\Enums\WorkItemCategory;
 use App\Modules\WorkItem\Enums\WorkItemPriority;
+use App\Modules\WorkItem\Models\WorkItem;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,6 +18,9 @@ class WorkItemRequest extends FormRequest
 {
     /** One year, in minutes. */
     private const MAX_ESTIMATE = 525600;
+
+    /** Upper bound for bug text fields (steps, expected/actual behaviour, resolution). */
+    private const MAX_TEXT = 10000;
 
     /**
      * @return array<string, mixed>
@@ -37,6 +42,23 @@ class WorkItemRequest extends FormRequest
             'priority' => ['sometimes', Rule::enum(WorkItemPriority::class)],
             'due_date' => ['sometimes', 'nullable', 'date'],
             'estimated_minutes' => ['sometimes', 'nullable', 'integer', 'between:1,'.self::MAX_ESTIMATE],
+            // Bug fields: accepted only when reporting or editing a bug, otherwise dropped.
+            ...($this->isBug() ? [
+                'severity' => ['sometimes', Rule::enum(BugSeverity::class)],
+                'steps' => ['sometimes', 'nullable', 'string', 'max:'.self::MAX_TEXT],
+                'expected' => ['sometimes', 'nullable', 'string', 'max:'.self::MAX_TEXT],
+                'actual' => ['sometimes', 'nullable', 'string', 'max:'.self::MAX_TEXT],
+                'affected_version' => ['sometimes', 'nullable', 'string', 'max:100'],
+                'environment' => ['sometimes', 'nullable', 'string', 'max:255'],
+                'resolution' => ['sometimes', 'nullable', 'string', 'max:'.self::MAX_TEXT],
+            ] : []),
         ];
+    }
+
+    private function isBug(): bool
+    {
+        $item = $this->route('item');
+
+        return $this->routeIs('bugs.store') || ($item instanceof WorkItem && $item->isBug());
     }
 }

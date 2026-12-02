@@ -7,6 +7,7 @@ use App\Modules\Project\Enums\ProjectModule;
 use App\Modules\Project\Enums\ProjectStatus;
 use App\Modules\Project\Models\Project;
 use App\Modules\Project\Queries\ProjectProgress;
+use App\Modules\WorkItem\Enums\BugSeverity;
 use App\Modules\WorkItem\Enums\StatusCategory;
 use App\Modules\WorkItem\Models\WorkItem;
 use App\Modules\Workspace\Models\Workspace;
@@ -27,6 +28,8 @@ class WorkspaceDashboard
 
     private const ACTIVITY_LIMIT = 8;
 
+    private const BUG_LIMIT = 5;
+
     public function __construct(private readonly ProjectProgress $progress) {}
 
     /**
@@ -39,8 +42,41 @@ class WorkspaceDashboard
             'activeProjects' => $this->activeProjects($workspace),
             'activeProjectCount' => $this->liveProjects($workspace)->where('status', ProjectStatus::Active->value)->count(),
             'deadlines' => $this->deadlines($workspace),
+            'openBugs' => $this->openBugs($workspace),
+            'openBugCount' => $this->items($workspace, WorkItem::TYPE_BUG, open: true)->count(),
             'activity' => $this->activity($workspace),
         ];
+    }
+
+    /**
+     * Unresolved bugs, most severe first, then the newest.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function openBugs(Workspace $workspace): array
+    {
+        $ranks = implode(' ', array_map(
+            fn (BugSeverity $severity, int $rank): string => "when '{$severity->value}' then {$rank}",
+            BugSeverity::cases(),
+            array_keys(BugSeverity::cases()),
+        ));
+
+        return array_values($this->items($workspace, WorkItem::TYPE_BUG, open: true)
+            ->join('bug_details', 'bug_details.work_item_id', '=', 'work_items.id')
+            ->select('work_items.*')
+            ->with(['status', 'bug', 'project:id,name,icon,color'])
+            ->orderByRaw("case bug_details.severity {$ranks} end")
+            ->latest('work_items.id')
+            ->limit(self::BUG_LIMIT)
+            ->get()
+            ->map(fn (WorkItem $item): array => [
+                'id' => $item->id,
+                'title' => $item->title,
+                'severity' => $item->bug?->severity->value,
+                'status' => $item->status->summary(),
+                'project' => $item->project->only('id', 'name', 'icon', 'color'),
+            ])
+            ->all());
     }
 
     /**
@@ -159,19 +195,31 @@ class WorkspaceDashboard
     }
 
     /**
-     * Live tasks in the workspace's live, unarchived projects that use the tasks module.
+     * Live tasks or bugs in the workspace's live, unarchived projects that use the
+     * matching module (tasks or bugs); `open` leaves out those in a Done status.
      *
+     * @return Builder<WorkItem>
+     */
+    private function items(Workspace $workspace, string $type, bool $open = false): Builder
+    {
+        $module = $type === WorkItem::TYPE_BUG ? ProjectModule::Bugs : ProjectModule::Tasks;
+        $projectIds = $this->liveProjects($workspace)
+            ->whereHas('modules', fn (Builder $modules) => $modules->where('module_key', $module->value)->where('enabled', true))
+            ->select('id');
+
+        return WorkItem::query()
+            ->where('work_items.type', $type)
+            ->whereIn('work_items.project_id', $projectIds)
+            ->when($open, fn (Builder $items) => $items
+                ->whereHas('status', fn (Builder $status) => $status->where('category', '!=', StatusCategory::Done->value)));
+    }
+
+    /**
      * @return Builder<WorkItem>
      */
     private function tasks(Workspace $workspace): Builder
     {
-        $projectIds = $this->liveProjects($workspace)
-            ->whereHas('modules', fn (Builder $modules) => $modules->where('module_key', ProjectModule::Tasks->value)->where('enabled', true))
-            ->select('id');
-
-        return WorkItem::query()
-            ->where('type', WorkItem::TYPE_TASK)
-            ->whereIn('project_id', $projectIds);
+        return $this->items($workspace, WorkItem::TYPE_TASK);
     }
 
     /**
@@ -179,7 +227,6 @@ class WorkspaceDashboard
      */
     private function openTasks(Workspace $workspace): Builder
     {
-        return $this->tasks($workspace)
-            ->whereHas('status', fn (Builder $status) => $status->where('category', '!=', StatusCategory::Done->value));
+        return $this->items($workspace, WorkItem::TYPE_TASK, open: true);
     }
 }
