@@ -2,7 +2,6 @@
 
 namespace App\Modules\Operations\Backup;
 
-use FilesystemIterator;
 use Generator;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
@@ -154,13 +153,6 @@ final class BackupManager
         $hash = null;
         $ended = false;
 
-        $flush = function () use (&$batch, &$batchTable, $connection): void {
-            if ($batch !== []) {
-                $connection->table((string) $batchTable)->insert($batch);
-                $batch = [];
-            }
-        };
-
         foreach ($records as $record) {
             switch ($record['type']) {
                 case 'meta':
@@ -172,7 +164,7 @@ final class BackupManager
                     }
 
                     if ($record['table'] !== $batchTable || count($batch) >= self::INSERT_BATCH) {
-                        $flush();
+                        $this->flush($connection, $batchTable, $batch);
                         $batchTable = $record['table'];
                     }
 
@@ -210,7 +202,7 @@ final class BackupManager
                     break;
 
                 case 'end':
-                    $flush();
+                    $this->flush($connection, $batchTable, $batch);
 
                     if ($record['rows'] !== $rows || $record['files'] !== $files) {
                         throw new RuntimeException('Backup record counts do not match its contents.');
@@ -229,6 +221,18 @@ final class BackupManager
         }
 
         return ['rows' => $rows, 'files' => $files];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $batch
+     */
+    private function flush(Connection $connection, ?string $table, array &$batch): void
+    {
+        if ($table !== null && $batch !== []) {
+            $connection->table($table)->insert($batch);
+        }
+
+        $batch = [];
     }
 
     /**
@@ -304,7 +308,7 @@ final class BackupManager
         );
         sort($tables);
 
-        return array_values($tables);
+        return $tables;
     }
 
     /**
@@ -312,7 +316,9 @@ final class BackupManager
      */
     private function migrations(Connection $connection): array
     {
-        return $connection->table('migrations')->orderBy('migration')->pluck('migration')->all();
+        $migrations = $connection->table('migrations')->orderBy('migration')->pluck('migration')->all();
+
+        return array_values(array_map(strval(...), $migrations));
     }
 
     /**
@@ -320,12 +326,10 @@ final class BackupManager
      */
     private function hasVisibleEntries(string $directory): bool
     {
-        if (! is_dir($directory)) {
-            return false;
-        }
+        $entries = is_dir($directory) ? scandir($directory) : false;
 
-        foreach (new FilesystemIterator($directory) as $entry) {
-            if (! str_starts_with($entry->getFilename(), '.')) {
+        foreach ($entries ?: [] as $name) {
+            if (! str_starts_with($name, '.')) {
                 return true;
             }
         }

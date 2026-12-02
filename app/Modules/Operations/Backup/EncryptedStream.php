@@ -89,7 +89,16 @@ final class EncryptedStream
                     throw new RuntimeException('Backup file is truncated.');
                 }
 
-                $frame = fread($handle, (int) unpack('N', $length)[1]);
+                $size = unpack('N', $length);
+                $frameLength = is_array($size) ? (int) $size[1] : 0;
+
+                // Bounded so a corrupt length can't force a huge allocation.
+                if ($frameLength < SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_ABYTES
+                    || $frameLength > self::CHUNK_BYTES + SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_ABYTES) {
+                    throw new RuntimeException('Backup file is corrupt.');
+                }
+
+                $frame = fread($handle, $frameLength);
                 $result = sodium_crypto_secretstream_xchacha20poly1305_pull($state, (string) $frame);
 
                 if ($result === false) {
