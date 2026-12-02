@@ -210,9 +210,12 @@ function CreateProjectDialog({
     parentOptions: ProjectOption[];
 }) {
     const { t } = useTranslation();
+    // The shell's "New project" action links here with ?new=1 to open the form directly.
+    const { url } = usePage();
+    const openOnLoad = new URLSearchParams(url.split('?')[1] ?? '').has('new');
 
     return (
-        <Dialog>
+        <Dialog defaultOpen={openOnLoad}>
             <DialogTrigger asChild>
                 <Button data-test="new-project-button">
                     <Plus aria-hidden="true" />

@@ -23,6 +23,60 @@
         'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
         monospace;
 
+    /* Type scale from the spec (docs/design-system.md): text-display-lg, text-title-md, ... */
+    --text-display-lg: 36px;
+    --text-display-lg--line-height: 44px;
+    --text-display-lg--letter-spacing: -0.75px;
+    --text-display-lg--font-weight: 700;
+    --text-display-lg-mobile: 28px;
+    --text-display-lg-mobile--line-height: 36px;
+    --text-display-lg-mobile--letter-spacing: -0.5px;
+    --text-display-lg-mobile--font-weight: 700;
+    --text-headline-lg: 24px;
+    --text-headline-lg--line-height: 32px;
+    --text-headline-lg--letter-spacing: -0.4px;
+    --text-headline-lg--font-weight: 700;
+    --text-headline-md: 20px;
+    --text-headline-md--line-height: 28px;
+    --text-headline-md--letter-spacing: -0.25px;
+    --text-headline-md--font-weight: 600;
+    --text-title-lg: 16px;
+    --text-title-lg--line-height: 24px;
+    --text-title-lg--letter-spacing: -0.1px;
+    --text-title-lg--font-weight: 600;
+    --text-title-md: 14px;
+    --text-title-md--line-height: 20px;
+    --text-title-md--font-weight: 600;
+    --text-body-lg: 15px;
+    --text-body-lg--line-height: 24px;
+    --text-body-md: 14px;
+    --text-body-md--line-height: 20px;
+    --text-body-sm: 12px;
+    --text-body-sm--line-height: 16px;
+    --text-label-lg: 14px;
+    --text-label-lg--line-height: 20px;
+    --text-label-lg--font-weight: 600;
+    --text-label-md: 12px;
+    --text-label-md--line-height: 16px;
+    --text-label-md--letter-spacing: 0.1px;
+    --text-label-md--font-weight: 600;
+    --text-label-sm: 11px;
+    --text-label-sm--line-height: 14px;
+    --text-label-sm--letter-spacing: 0.2px;
+    --text-label-sm--font-weight: 600;
+    --text-mono-md: 13px;
+    --text-mono-md--line-height: 18px;
+    --text-mono-md--font-weight: 500;
+    --text-mono-sm: 11px;
+    --text-mono-sm--line-height: 16px;
+    --text-mono-sm--font-weight: 500;
+
+    /* Elevation and motion from the spec. */
+    --shadow-card: 0 1px 2px rgba(33, 29, 46, 0.04);
+    --shadow-lift: 0 8px 20px -6px rgba(124, 58, 237, 0.12);
+    --ease-hover-lift: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-surface-enter: cubic-bezier(0.16, 1, 0.3, 1);
+
     /* Inputs and buttons (rounded-md) 8px, cards (rounded-xl) 16px. */
     --radius-sm: calc(var(--radius) - 4px);
     --radius-md: calc(var(--radius) - 2px);
@@ -54,6 +108,10 @@
 
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
+
+    /* Brand accents that stay the same in both themes (hover borders, doodles). */
+    --color-brand: #7c3aed;
+    --color-lavender: #a78bfa;
 
     --color-coral: var(--coral);
     --color-coral-container: var(--coral-container);

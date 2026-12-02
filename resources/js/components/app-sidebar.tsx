@@ -1,9 +1,10 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Building2, LayoutGrid } from 'lucide-react';
+import { FolderKanban, LayoutDashboard, Settings } from 'lucide-react';
 import ProjectController from '@/actions/App/Modules/Project/Http/Controllers/ProjectController';
 import WorkspaceController from '@/actions/App/Modules/Workspace/Http/Controllers/WorkspaceController';
-import AppLogo from '@/components/app-logo';
+import AppLogoIcon from '@/components/app-logo-icon';
 import { NavMain } from '@/components/nav-main';
+import { NavProjects } from '@/components/nav-projects';
 import { NavUser } from '@/components/nav-user';
 import {
     Sidebar,
@@ -13,65 +14,113 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    SidebarTrigger,
+    useSidebar,
 } from '@/components/ui/sidebar';
+import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useTranslation } from '@/hooks/use-translation';
 import { dashboard } from '@/routes';
-import type { NavEntry, NavItem } from '@/types';
+import type { NavItem } from '@/types';
 
 export function AppSidebar() {
-    const { currentWorkspace } = usePage().props;
+    const { currentWorkspace, workspaceNav, name } = usePage().props;
     const { t } = useTranslation();
+    const { isCurrentUrl } = useCurrentUrl();
+    const { isMobile, setOpenMobile } = useSidebar();
 
-    // Inside a workspace the sidebar is scoped to it; projects will nest here (M01).
-    let items: NavEntry[] = [
-        { title: 'nav.dashboard', href: dashboard(), icon: LayoutGrid },
-    ];
+    const workspace = currentWorkspace
+        ? { workspace: currentWorkspace.id }
+        : null;
 
-    if (currentWorkspace) {
-        const workspace = { workspace: currentWorkspace.id };
-        const children: NavItem[] = [
-            {
-                title: 'nav.overview',
-                href: WorkspaceController.show(workspace),
-            },
-            {
-                title: 'projects.title',
-                href: ProjectController.index(workspace),
-            },
-        ];
+    // Outside a workspace (account settings) the dashboard link reopens the user's workspace.
+    const items: NavItem[] = workspace
+        ? [
+              {
+                  title: 'nav.dashboard',
+                  href: WorkspaceController.show(workspace),
+                  icon: LayoutDashboard,
+              },
+              {
+                  title: 'projects.title',
+                  href: ProjectController.index(workspace),
+                  icon: FolderKanban,
+              },
+          ]
+        : [
+              {
+                  title: 'nav.dashboard',
+                  href: dashboard(),
+                  icon: LayoutDashboard,
+              },
+          ];
 
-        if (currentWorkspace.canUpdate) {
-            children.push({
-                title: 'workspace.settings',
-                href: WorkspaceController.edit(workspace),
-            });
-        }
-
-        items = [{ title: 'nav.workspace', icon: Building2, items: children }];
-    }
+    const settingsHref =
+        workspace && currentWorkspace?.canUpdate
+            ? WorkspaceController.edit(workspace)
+            : null;
 
     return (
-        <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader>
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
-                            <Link href={dashboard()} prefetch>
-                                <AppLogo />
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
+        <Sidebar collapsible="icon">
+            <SidebarHeader className="p-3">
+                <div className="flex items-center justify-between gap-1">
+                    <Link
+                        href={dashboard()}
+                        prefetch
+                        className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1 outline-none group-data-[collapsible=icon]:hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+                    >
+                        <AppLogoIcon className="size-8 shrink-0" />
+                        <span className="flex min-w-0 flex-col">
+                            <span className="truncate font-display text-title-md">
+                                {currentWorkspace?.name ?? name}
+                            </span>
+                            {currentWorkspace && (
+                                <span className="truncate text-body-sm text-muted-foreground">
+                                    {name}
+                                </span>
+                            )}
+                        </span>
+                    </Link>
+                    <SidebarTrigger className="hidden size-8 shrink-0 text-muted-foreground md:inline-flex" />
+                </div>
             </SidebarHeader>
 
-            <SidebarContent>
-                <NavMain
-                    label={currentWorkspace?.name ?? t('nav.platform')}
-                    items={items}
-                />
+            <SidebarContent className="gap-1">
+                <NavMain items={items} />
+                {workspace && workspaceNav && (
+                    <NavProjects
+                        workspace={workspace.workspace}
+                        projects={workspaceNav.projects}
+                        canCreate={workspaceNav.canCreateProject}
+                    />
+                )}
             </SidebarContent>
 
-            <SidebarFooter>
+            <SidebarFooter className="border-t border-sidebar-border p-3">
+                {settingsHref && (
+                    <SidebarMenu>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton
+                                asChild
+                                isActive={isCurrentUrl(settingsHref)}
+                                tooltip={{
+                                    children: t('workspace.settings'),
+                                }}
+                                className="text-muted-foreground hover:text-foreground"
+                            >
+                                <Link
+                                    href={settingsHref}
+                                    prefetch
+                                    onClick={() =>
+                                        isMobile && setOpenMobile(false)
+                                    }
+                                >
+                                    <Settings />
+                                    <span>{t('workspace.settings')}</span>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </SidebarMenu>
+                )}
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

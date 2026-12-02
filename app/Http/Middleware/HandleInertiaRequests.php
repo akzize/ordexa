@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Modules\Project\Models\Project;
 use App\Modules\Workspace\Models\Workspace;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -16,6 +17,9 @@ class HandleInertiaRequests extends Middleware
      * @var string
      */
     protected $rootView = 'app';
+
+    /** Projects listed in the sidebar tree; the projects page lists them all. */
+    private const NAV_PROJECT_LIMIT = 50;
 
     /**
      * Determines the current asset version.
@@ -45,6 +49,25 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'currentWorkspace' => fn () => ($workspace = $request->route('workspace')) instanceof Workspace
                 ? [...$workspace->only('id', 'name'), 'canUpdate' => (bool) $request->user()?->can('update', $workspace)]
+                : null,
+            // Sidebar project tree and "New project" action for the bound workspace only.
+            'workspaceNav' => fn () => ($workspace = $request->route('workspace')) instanceof Workspace
+                ? [
+                    'projects' => $workspace->projects()
+                        ->whereNull('archived_at')
+                        ->orderBy('name')
+                        ->limit(self::NAV_PROJECT_LIMIT)
+                        ->get(['id', 'parent_id', 'name', 'icon', 'color'])
+                        ->map(fn (Project $project): array => [
+                            'id' => $project->id,
+                            'parentId' => $project->parent_id,
+                            'name' => $project->name,
+                            'icon' => $project->icon,
+                            'color' => $project->color,
+                        ])
+                        ->all(),
+                    'canCreateProject' => (bool) $request->user()?->can('create', [Project::class, $workspace]),
+                ]
                 : null,
             'locale' => app()->getLocale(),
             'locales' => config('app.supported_locales'),

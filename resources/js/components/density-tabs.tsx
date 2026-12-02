@@ -3,7 +3,13 @@ import OptionTabs from '@/components/option-tabs';
 import { useDensity } from '@/hooks/use-density';
 import { useTranslation } from '@/hooks/use-translation';
 
-export default function DensityTabs({ className }: { className?: string }) {
+export default function DensityTabs({
+    className,
+    size,
+}: {
+    className?: string;
+    size?: 'default' | 'sm';
+}) {
     const { density, updateDensity } = useDensity();
     const { t } = useTranslation();
 
@@ -13,6 +19,7 @@ export default function DensityTabs({ className }: { className?: string }) {
             value={density}
             onChange={updateDensity}
             className={className}
+            size={size}
             options={[
                 {
                     value: 'comfortable',

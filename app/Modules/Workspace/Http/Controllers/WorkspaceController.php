@@ -4,8 +4,10 @@ namespace App\Modules\Workspace\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Audit\Models\AuditLog;
+use App\Modules\Project\Models\Project;
 use App\Modules\Workspace\Actions\EnsurePersonalWorkspace;
 use App\Modules\Workspace\Models\Workspace;
+use App\Modules\Workspace\Queries\WorkspaceDashboard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -25,11 +27,13 @@ class WorkspaceController extends Controller
         return redirect()->route('workspaces.show', $ensure->handle($request->user()));
     }
 
-    public function show(Request $request, Workspace $workspace): Response
+    public function show(Request $request, Workspace $workspace, WorkspaceDashboard $dashboard): Response
     {
         return Inertia::render('workspaces/show', [
             'workspace' => $workspace->only('id', 'name'),
             'canUpdate' => $request->user()->can('update', $workspace),
+            'canCreateProject' => $request->user()->can('create', [Project::class, $workspace]),
+            ...$dashboard->for($workspace),
         ]);
     }
 

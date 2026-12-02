@@ -23,6 +23,8 @@ The owner's visual identity, followed by every UI slice. The spec below is the s
 - Plus Jakarta Sans (`font-display`) is applied to headings, buttons, labels, badges and sidebar navigation in the base layer.
 - JetBrains Mono (`font-mono`) is used for `kbd`, `code` and `samp`.
 - The fonts plugin in `vite.config.ts` self-hosts all three at build time.
+- The spec's type scale is a set of Tailwind font-size utilities, for example `text-display-lg`, `text-title-md`, `text-label-sm` and `text-mono-sm`. Each one sets the size, line height, letter spacing and weight. Use them for new UI.
+- `cn()` registers these utilities with tailwind-merge. Without that, tailwind-merge treats `text-label-sm` as a colour and drops it when `text-primary` is also present.
 
 **Shape**
 
@@ -34,12 +36,37 @@ The owner's visual identity, followed by every UI slice. The spec below is the s
 - The source logo files are in `public/assets/`.
 - Favicons and web-app icons stay in `public/` root, because browsers request them there.
 
+**Shell and dashboard**
+
+The app shell and the workspace dashboard follow the owner's Stitch mock-ups, one for desktop and one for mobile.
+
+- **Sidebar:**
+    - The header shows the workspace and has a collapse button.
+    - Below it are Dashboard and Projects.
+    - A project tree follows. The project being viewed expands to Overview, Tasks and Board.
+    - The footer holds workspace settings and the user menu.
+- **Top bar:**
+    - Breadcrumbs on the left.
+    - Density switch, light/dark toggle and "New project" on the right.
+    - On small screens, the brand and a menu button replace the breadcrumbs.
+- **Bottom navigation (below `md`):** Home, Projects, Settings and Menu.
+- **Dashboard (`workspaces/show`):** welcome banner with doodle, active project cards, upcoming deadlines and recent activity. It shows only real, workspace-scoped data (`WorkspaceDashboard`).
+- **Server-side rendering:** text that depends on the clock or the user's timezone (greeting, today's date, "5 minutes ago", Today or Overdue) renders after hydration through `useNow()`. The resolved light or dark theme does the same through `useHydrated()`. Without this, SSR output and the browser's first render would not match.
+- **Breakpoint:** the shell switches at `md` (768px), the shadcn sidebar's breakpoint. The spec says 1024px.
+
 **Not adopted yet**
 
 - Material Symbols icons: the app keeps Lucide's outline icons, already bundled. Switching would add an icon font.
-- Doodle illustrations.
-- The bottom mobile navigation bar.
-- The command trigger and notification inbox in the top bar, which arrive with M14 and M15.
+- Mock-up widgets whose features don't exist yet. Each joins the dashboard with its own backlog item:
+    - completion chart (M13)
+    - time tracking and timer (M10)
+    - open bugs (M05)
+    - mini calendar (M12)
+    - recent documents (M07)
+    - `⌘K` palette (M14)
+    - notification inbox (M15)
+    - "My tasks" (a cross-project task view)
+- Each backlog item above adds its own bottom-navigation slot and top-bar control.
 - The component sticker sheets (`components/*.html`) referenced below aren't in the repository.
 
 ---

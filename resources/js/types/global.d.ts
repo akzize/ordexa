@@ -1,3 +1,4 @@
+import type { NavProject } from '@/lib/projects';
 import type { Auth } from '@/types/auth';
 
 declare module 'react' {
@@ -16,6 +17,10 @@ declare module '@inertiajs/core' {
                 id: number;
                 name: string;
                 canUpdate: boolean;
+            } | null;
+            workspaceNav: {
+                projects: NavProject[];
+                canCreateProject: boolean;
             } | null;
             locale: string;
             locales: string[];
