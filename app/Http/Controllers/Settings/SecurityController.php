@@ -19,6 +19,7 @@ class SecurityController extends Controller
     {
         $props = [
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
+            'sessions' => BrowserSessionController::forUser($request),
         ];
 
         return Inertia::render('settings/security', $props);
@@ -33,7 +34,7 @@ class SecurityController extends Controller
             'password' => $request->password,
         ]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('toast.password_updated')]);
 
         return back();
     }

@@ -1,6 +1,8 @@
 import { Form, Head } from '@inertiajs/react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
+import BrowserSessions from '@/components/browser-sessions';
+import type { BrowserSession } from '@/components/browser-sessions';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -12,6 +14,7 @@ import { edit } from '@/routes/security';
 // oxfmt-ignore
 type Props = {
     passwordRules: string;
+    sessions: BrowserSession[];
 };
 
 export default function Security(props: Props) {
@@ -122,6 +125,8 @@ export default function Security(props: Props) {
                     )}
                 </Form>
             </div>
+
+            <BrowserSessions sessions={props.sessions} />
         </>
     );
 }

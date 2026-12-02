@@ -85,3 +85,24 @@ test('English and French define the same non-empty interface keys', function () 
         ->and(array_filter($en, fn ($value) => ! is_string($value) || trim($value) === ''))->toBeEmpty()
         ->and(array_filter($fr, fn ($value) => ! is_string($value) || trim($value) === ''))->toBeEmpty();
 });
+
+test('every interface key used in PHP code exists in en.json', function () {
+    $en = json_decode(file_get_contents(lang_path('en.json')), true, flags: JSON_THROW_ON_ERROR);
+    $missing = [];
+
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(app_path())) as $file) {
+        if ($file->getExtension() !== 'php') {
+            continue;
+        }
+
+        preg_match_all("/__\\('([a-z_]+\\.[a-z_.]+)'/", file_get_contents($file->getPathname()), $matches);
+
+        foreach ($matches[1] as $key) {
+            if (! preg_match('/^(auth|validation|passwords|pagination)\./', $key) && ! array_key_exists($key, $en)) {
+                $missing[] = $key;
+            }
+        }
+    }
+
+    expect($missing)->toBeEmpty();
+});
