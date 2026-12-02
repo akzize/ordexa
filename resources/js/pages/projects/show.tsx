@@ -165,6 +165,12 @@ export default function ProjectShow({
                             >
                                 {t('tasks.open_list')}
                             </Link>
+                            <Link
+                                href={WorkItemController.board(route)}
+                                className="text-sm text-primary hover:underline"
+                            >
+                                {t('board.title')}
+                            </Link>
                         </div>
                         <TaskList
                             route={route}

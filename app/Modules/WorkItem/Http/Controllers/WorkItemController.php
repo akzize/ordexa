@@ -7,6 +7,7 @@ use App\Modules\Project\Models\Project;
 use App\Modules\WorkItem\Actions\SaveWorkItem;
 use App\Modules\WorkItem\Enums\WorkItemCategory;
 use App\Modules\WorkItem\Enums\WorkItemPriority;
+use App\Modules\WorkItem\Http\Requests\MoveWorkItemRequest;
 use App\Modules\WorkItem\Http\Requests\WorkItemRequest;
 use App\Modules\WorkItem\Models\ItemHistory;
 use App\Modules\WorkItem\Models\Status;
@@ -60,6 +61,39 @@ class WorkItemController extends Controller
             'canUpdate' => $request->user()->can('updateAny', [WorkItem::class, $project]),
             'canCreate' => $request->user()->can('create', [WorkItem::class, $project]),
         ]);
+    }
+
+    /**
+     * Kanban board: one column per status, cards in position order.
+     */
+    public function board(Request $request, Workspace $workspace, Project $project): Response
+    {
+        $items = $project->items()
+            ->with(['status', 'parent:id,title'])
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('status_id');
+
+        return Inertia::render('items/board', [
+            'project' => $project->only('id', 'name'),
+            'columns' => array_values($project->statuses->map(fn (Status $status): array => [
+                'status' => $status->summary(),
+                'items' => array_values(($items[$status->id] ?? collect())->map(fn (WorkItem $item): array => [
+                    ...self::summary($item),
+                    'parentTitle' => $item->parent?->title,
+                ])->all()),
+            ])->all()),
+            'canUpdate' => $request->user()->can('updateAny', [WorkItem::class, $project]),
+        ]);
+    }
+
+    public function move(MoveWorkItemRequest $request, Workspace $workspace, Project $project, WorkItem $item, SaveWorkItem $save): RedirectResponse
+    {
+        $afterId = $request->validated('after_id');
+        $save->move($item, $request->user(), (int) $request->validated('status_id'), $afterId === null ? null : (int) $afterId);
+
+        return back();
     }
 
     public function store(WorkItemRequest $request, Workspace $workspace, Project $project, SaveWorkItem $save): RedirectResponse
