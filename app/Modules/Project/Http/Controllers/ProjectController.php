@@ -64,7 +64,7 @@ class ProjectController extends Controller
 
     public function show(Request $request, Workspace $workspace, Project $project): Response
     {
-        $project->load(['parent', 'modules']);
+        $project->load(['parent', 'modules', 'notes']);
 
         return Inertia::render('projects/show', [
             'project' => $this->present($project, $this->progress->forProject($project)),
@@ -72,6 +72,8 @@ class ProjectController extends Controller
             'subprojects' => $this->presentMany($project->children()->whereNull('archived_at')->orderBy('name')->get()),
             'modules' => $project->enabledModules(),
             'canUpdate' => $request->user()->can('update', $project),
+            'notes' => $project->notes?->editorState(),
+            'canEditNotes' => $request->user()->can('editContent', $project),
             'tasks' => $project->hasModule(ProjectModule::Tasks)
                 ? $project->items()->where('type', WorkItem::TYPE_TASK)->whereNull('parent_id')->with('status')->orderBy('position')->get()
                     ->map(fn (WorkItem $item): array => WorkItemController::summary($item))->all()

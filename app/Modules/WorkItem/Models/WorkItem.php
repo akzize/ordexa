@@ -3,6 +3,7 @@
 namespace App\Modules\WorkItem\Models;
 
 use App\Models\User;
+use App\Modules\Content\Models\Content;
 use App\Modules\Project\Models\Project;
 use App\Modules\WorkItem\Enums\WorkItemCategory;
 use App\Modules\WorkItem\Enums\WorkItemPriority;
@@ -115,6 +116,16 @@ class WorkItem extends Model
     public function history(): HasMany
     {
         return $this->hasMany(ItemHistory::class);
+    }
+
+    /**
+     * The description document (M06), created on its first save.
+     *
+     * @return BelongsTo<Content, $this>
+     */
+    public function content(): BelongsTo
+    {
+        return $this->belongsTo(Content::class);
     }
 
     /**

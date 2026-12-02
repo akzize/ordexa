@@ -3,6 +3,9 @@ import { Archive, Pencil, Trash2 } from 'lucide-react';
 import ProjectController from '@/actions/App/Modules/Project/Http/Controllers/ProjectController';
 import InputError from '@/components/input-error';
 import WorkItemController from '@/actions/App/Modules/WorkItem/Http/Controllers/WorkItemController';
+import ContentController from '@/actions/App/Modules/Content/Http/Controllers/ContentController';
+import { BlockEditor } from '@/components/block-editor';
+import type { EditorDocument } from '@/components/block-editor';
 import { BugList } from '@/components/bug-list';
 import { LocalTime } from '@/components/local-time';
 import ProjectIcon from '@/components/project-icon';
@@ -28,6 +31,8 @@ type Props = {
     subprojects: Project[];
     modules: string[];
     canUpdate: boolean;
+    notes: EditorDocument | null;
+    canEditNotes: boolean;
     tasks: TaskSummary[];
     bugs: TaskSummary[];
     trashedTasks: TaskSummary[];
@@ -51,6 +56,8 @@ export default function ProjectShow({
     subprojects,
     modules,
     canUpdate,
+    notes,
+    canEditNotes,
     tasks,
     bugs,
     trashedTasks,
@@ -125,6 +132,21 @@ export default function ProjectShow({
                 </div>
 
                 <InputError message={errors.project} />
+
+                <section className="space-y-2">
+                    <h2 className="font-medium">{t('projects.notes')}</h2>
+                    <BlockEditor
+                        initial={notes}
+                        saveUrl={ContentController.saveNotes.url(route)}
+                        uploadUrl={
+                            canEditNotes
+                                ? ContentController.upload.url(route)
+                                : null
+                        }
+                        editable={canEditNotes}
+                        label={t('projects.notes')}
+                    />
+                </section>
 
                 {project.description && (
                     <p className="whitespace-pre-line">{project.description}</p>

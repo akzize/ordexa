@@ -2,6 +2,9 @@ import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { Link as LinkIcon, Trash2, X } from 'lucide-react';
 import ProjectController from '@/actions/App/Modules/Project/Http/Controllers/ProjectController';
 import WorkItemController from '@/actions/App/Modules/WorkItem/Http/Controllers/WorkItemController';
+import ContentController from '@/actions/App/Modules/Content/Http/Controllers/ContentController';
+import { BlockEditor } from '@/components/block-editor';
+import type { EditorDocument } from '@/components/block-editor';
 import { BugMarker, SeverityBadge } from '@/components/bug-badges';
 import InputError from '@/components/input-error';
 import { LocalTime } from '@/components/local-time';
@@ -40,6 +43,7 @@ type Props = {
         parent: { id: number; title: string } | null;
         bug: BugDetails | null;
     };
+    description: EditorDocument | null;
     links: { id: number; item: TaskSummary }[];
     linkedFrom: TaskSummary[];
     linkOptions: { id: number; type: TaskSummary['type']; title: string }[];
@@ -57,6 +61,7 @@ type Props = {
 export default function ItemShow({
     project,
     item,
+    description,
     links,
     linkedFrom,
     linkOptions,
@@ -135,6 +140,23 @@ export default function ItemShow({
                 </div>
 
                 <InputError message={errors.item} />
+
+                <section className="space-y-2">
+                    <h2 className="font-medium">{t('tasks.description')}</h2>
+                    <BlockEditor
+                        initial={description}
+                        saveUrl={ContentController.saveDescription.url(
+                            itemRoute,
+                        )}
+                        uploadUrl={
+                            canUpdate
+                                ? ContentController.upload.url(projectRoute)
+                                : null
+                        }
+                        editable={canUpdate}
+                        label={t('tasks.description')}
+                    />
+                </section>
 
                 <section className="space-y-3">
                     <h2 className="font-medium">{t('tasks.details')}</h2>

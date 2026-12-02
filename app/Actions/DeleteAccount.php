@@ -4,10 +4,13 @@ namespace App\Actions;
 
 use App\Models\User;
 use App\Modules\Audit\Models\AuditLog;
+use App\Modules\Content\Models\Content;
+use App\Modules\Content\Models\StoredFile;
 use App\Modules\Project\Models\Project;
 use App\Modules\WorkItem\Models\WorkItem;
 use App\Modules\Workspace\Models\Workspace;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Permanently deletes a user and the workspaces they own (PRD §11).
@@ -31,8 +34,18 @@ class DeleteAccount
 
             $projectIds = Project::withTrashed()->whereIn('workspace_id', $workspaceIds)->pluck('id')->all();
 
-            // Detach nesting first so self-referencing FKs never block the delete order.
-            // Item history, statuses, modules and activity rows cascade with their parents.
+            // Detach nesting and editor documents first so neither self-references nor the
+            // projects <-> contents references block the delete order. Item history,
+            // statuses, modules, activity, bug details, links and attachments cascade.
+            WorkItem::withTrashed()->whereIn('project_id', $projectIds)->update(['parent_id' => null, 'content_id' => null]);
+            Project::withTrashed()->whereIn('workspace_id', $workspaceIds)->update(['notes_content_id' => null]);
+            Content::query()->whereIn('workspace_id', $workspaceIds)->delete();
+
+            // Private uploads: rows here, bytes after the transaction commits.
+            $files = StoredFile::query()->whereIn('workspace_id', $workspaceIds)->get(['id', 'disk', 'path']);
+            StoredFile::query()->whereKey($files->modelKeys())->delete();
+            DB::afterCommit(fn () => $files->each(fn (StoredFile $file) => Storage::disk($file->disk)->delete($file->path)));
+
             WorkItem::withTrashed()->whereIn('project_id', $projectIds)->update(['parent_id' => null]);
             WorkItem::withTrashed()->whereIn('project_id', $projectIds)->forceDelete();
             Project::withTrashed()->whereIn('workspace_id', $workspaceIds)->update(['parent_id' => null]);

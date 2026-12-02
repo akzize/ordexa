@@ -20,6 +20,14 @@ return Application::configure(basePath: dirname(__DIR__))
         // Set by client-side scripts; HandleAppearance allowlists their values.
         $middleware->encryptCookies(except: ['appearance', 'density', 'sidebar_state']);
 
+        // Editor autosaves carry document text verbatim: trimming would eat the spaces
+        // between styled runs, and BlockNote uses "" (not null) for empty props.
+        // Global middleware runs before routing, so match the save paths directly.
+        $editorSave = fn (Request $request): bool => $request->isMethod('PUT')
+            && $request->is('w/*/projects/*/notes', 'w/*/projects/*/items/*/description');
+        $middleware->trimStrings(except: [$editorSave]);
+        $middleware->convertEmptyStringsToNull(except: [$editorSave]);
+
         $middleware->web(append: [
             // Logs out sessions whose stored password hash is stale (after "sign out other sessions").
             AuthenticateSession::class,

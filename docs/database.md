@@ -64,6 +64,13 @@ work_item_id:FK work_items,actor_id:FK users?,field:str,old_value:json?,new_valu
 
 workspace_id:FK workspaces,project_id:FK projects?,blocks:json,plain_text:longtext,schema_version:int,revision:int; FULLTEXT(plain_text)
 
+Implemented in M06 with `files` and `attachments` as specified. Additions:
+
+- `work_items.content_id` now references `contents`.
+- `projects.notes_content_id` (nullable) holds the project notes document. The owner asked for project notes, so this column goes beyond the original proposal.
+- The FULLTEXT index on `plain_text` is created on MySQL only, because SQLite doesn't support it.
+- `revision` starts at 1 and increases by one on every save.
+
 ## content_versions (F)
 
 content_id:FK contents,revision:int,blocks:json,author_id:FK users,created_at:dt; unique(content_id,revision)

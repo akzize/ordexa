@@ -16,6 +16,8 @@ The web root must be `current/public` and nothing else. **Unverified:** whether 
 
 `storage/` holds private files and is outside the web root. The app has no public disk and no `storage:link`. Local files are never served by a signed-URL route; every download goes through a controller that checks permissions.
 
+Editor uploads (M06) are stored under `storage/app/private/files/w{workspace}/p{project}/` with random names. Backups already include the private disk. Each upload is at most 10 MB, so check the host's PHP `upload_max_filesize` and `post_max_size` against that limit. **Unverified:** the values on the target host.
+
 ## Scheduler and queue
 
 Add one cron entry that runs the scheduler:
