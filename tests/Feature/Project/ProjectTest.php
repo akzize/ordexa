@@ -4,6 +4,7 @@ use App\Models\User;
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Project\Enums\ProjectModule;
 use App\Modules\Project\Models\Project;
+use App\Modules\Project\Queries\ProjectProgress;
 use App\Modules\Workspace\Enums\WorkspaceRole;
 use App\Modules\Workspace\Models\Workspace;
 use Illuminate\Database\QueryException;
@@ -62,7 +63,9 @@ test('manual progress is reported and calculated progress is empty without tasks
     $manual = Project::factory()->in($this->workspace)->create(['progress_mode' => 'manual', 'manual_progress' => 40]);
     $calculated = Project::factory()->in($this->workspace)->create();
 
-    expect($manual->progress())->toBe(40)->and($calculated->progress())->toBeNull();
+    $progress = app(ProjectProgress::class);
+
+    expect($progress->forProject($manual))->toBe(40)->and($progress->forProject($calculated))->toBeNull();
 });
 
 test('a project can be nested under a project of the same workspace', function () {
@@ -120,7 +123,7 @@ test('an owner edits a project and its modules', function () {
 
     expect($project->name)->toBe('Renamed')
         ->and($project->color)->toBe('teal')
-        ->and($project->progress())->toBe(75)
+        ->and(app(ProjectProgress::class)->forProject($project))->toBe(75)
         ->and($project->enabledModules())->toBe(['tasks', 'docs']);
 });
 

@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Models\User;
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Project\Models\Project;
+use App\Modules\WorkItem\Models\WorkItem;
 use App\Modules\Workspace\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 
@@ -28,7 +29,12 @@ class DeleteAccount
 
             $workspaceIds = $user->ownedWorkspaces()->pluck('id')->all();
 
-            // Detach nesting first so the self-referencing FK never blocks the delete order.
+            $projectIds = Project::withTrashed()->whereIn('workspace_id', $workspaceIds)->pluck('id')->all();
+
+            // Detach nesting first so self-referencing FKs never block the delete order.
+            // Item history, statuses, modules and activity rows cascade with their parents.
+            WorkItem::withTrashed()->whereIn('project_id', $projectIds)->update(['parent_id' => null]);
+            WorkItem::withTrashed()->whereIn('project_id', $projectIds)->forceDelete();
             Project::withTrashed()->whereIn('workspace_id', $workspaceIds)->update(['parent_id' => null]);
             Project::withTrashed()->whereIn('workspace_id', $workspaceIds)->forceDelete();
 

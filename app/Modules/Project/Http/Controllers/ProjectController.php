@@ -3,6 +3,7 @@
 namespace App\Modules\Project\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Activity\Models\Activity;
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Project\Actions\ProjectLifecycle;
 use App\Modules\Project\Actions\SaveProject;
@@ -11,7 +12,11 @@ use App\Modules\Project\Enums\ProjectModule;
 use App\Modules\Project\Enums\ProjectStatus;
 use App\Modules\Project\Http\Requests\ProjectRequest;
 use App\Modules\Project\Models\Project;
+use App\Modules\Project\Queries\ProjectProgress;
+use App\Modules\WorkItem\Http\Controllers\WorkItemController;
+use App\Modules\WorkItem\Models\WorkItem;
 use App\Modules\Workspace\Models\Workspace;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -25,6 +30,8 @@ class ProjectController extends Controller
 {
     private const VIEWS = ['active', 'archived', 'trash'];
 
+    public function __construct(private readonly ProjectProgress $progress) {}
+
     public function index(Request $request, Workspace $workspace): Response
     {
         $view = in_array($request->query('view'), self::VIEWS, true) ? (string) $request->query('view') : 'active';
@@ -37,7 +44,7 @@ class ProjectController extends Controller
 
         return Inertia::render('projects/index', [
             'view' => $view,
-            'projects' => $query->orderBy('name')->get()->map($this->present(...))->all(),
+            'projects' => $this->presentMany($query->orderBy('name')->get()),
             'parentOptions' => $this->parentOptions($workspace),
             'canCreate' => $request->user()->can('create', [Project::class, $workspace]),
             ...$this->choices(),
@@ -59,11 +66,19 @@ class ProjectController extends Controller
         $project->load(['parent', 'modules']);
 
         return Inertia::render('projects/show', [
-            'project' => $this->present($project),
-            'parent' => $project->parent ? $project->parent->only('id', 'name') : null,
-            'subprojects' => $project->children()->whereNull('archived_at')->orderBy('name')->get()->map($this->present(...))->all(),
+            'project' => $this->present($project, $this->progress->forProject($project)),
+            'parent' => $project->parent?->only('id', 'name'),
+            'subprojects' => $this->presentMany($project->children()->whereNull('archived_at')->orderBy('name')->get()),
             'modules' => $project->enabledModules(),
             'canUpdate' => $request->user()->can('update', $project),
+            'tasks' => $project->hasModule(ProjectModule::Tasks)
+                ? $project->items()->whereNull('parent_id')->with('status')->orderBy('position')->get()
+                    ->map(fn (WorkItem $item): array => WorkItemController::summary($item))->all()
+                : [],
+            'trashedTasks' => array_values($project->items()->onlyTrashed()->with('status')->latest('deleted_at')->limit(20)->get()
+                ->map(fn (WorkItem $item): array => WorkItemController::summary($item))->all()),
+            'canCreateTask' => $request->user()->can('create', [WorkItem::class, $project]),
+            'activity' => $project->hasModule(ProjectModule::Activity) ? $this->recentActivity($project) : [],
         ]);
     }
 
@@ -72,7 +87,7 @@ class ProjectController extends Controller
         $project->load('modules');
 
         return Inertia::render('projects/edit', [
-            'project' => $this->present($project),
+            'project' => $this->present($project, $this->progress->forProject($project)),
             'modules' => $project->enabledModules(),
             'parentOptions' => $this->parentOptions($workspace, $project),
             ...$this->choices(),
@@ -121,9 +136,42 @@ class ProjectController extends Controller
     }
 
     /**
+     * @param  Collection<int, Project>  $projects
+     * @return list<array<string, mixed>>
+     */
+    private function presentMany(Collection $projects): array
+    {
+        $progress = $this->progress->forProjects($projects);
+
+        return array_values($projects->map(fn (Project $project): array => $this->present($project, $progress[$project->id] ?? null))->all());
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function recentActivity(Project $project): array
+    {
+        return array_values(Activity::query()
+            ->where('project_id', $project->id)
+            ->with('actor:id,name')
+            ->latest('occurred_at')
+            ->latest('id')
+            ->limit(20)
+            ->get()
+            ->map(fn (Activity $activity): array => [
+                'id' => $activity->id,
+                'kind' => $activity->kind,
+                'actor' => $activity->actor?->name,
+                'payload' => $activity->payload,
+                'occurredAt' => $activity->occurred_at->toIso8601String(),
+            ])
+            ->all());
+    }
+
+    /**
      * @return array<string, mixed>
      */
-    private function present(Project $project): array
+    private function present(Project $project, ?int $progress): array
     {
         return [
             'id' => $project->id,
@@ -133,7 +181,7 @@ class ProjectController extends Controller
             'status' => $project->status->value,
             'progressMode' => $project->progress_mode,
             'manualProgress' => $project->manual_progress,
-            'progress' => $project->progress(),
+            'progress' => $progress,
             'startDate' => $project->start_date?->toDateString(),
             'dueDate' => $project->due_date?->toDateString(),
             'icon' => $project->icon,

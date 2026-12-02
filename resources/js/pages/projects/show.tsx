@@ -2,7 +2,9 @@ import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { Archive, Pencil, Trash2 } from 'lucide-react';
 import ProjectController from '@/actions/App/Modules/Project/Http/Controllers/ProjectController';
 import InputError from '@/components/input-error';
+import WorkItemController from '@/actions/App/Modules/WorkItem/Http/Controllers/WorkItemController';
 import ProjectIcon from '@/components/project-icon';
+import { TaskList } from '@/components/task-list';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,6 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { useTranslation } from '@/hooks/use-translation';
 import type { Project, ProjectOption } from '@/lib/projects';
+import type { TaskSummary } from '@/lib/tasks';
 
 type Props = {
     project: Project;
@@ -23,6 +26,18 @@ type Props = {
     subprojects: Project[];
     modules: string[];
     canUpdate: boolean;
+    tasks: TaskSummary[];
+    trashedTasks: TaskSummary[];
+    canCreateTask: boolean;
+    activity: ActivityEntry[];
+};
+
+type ActivityEntry = {
+    id: number;
+    kind: string;
+    actor: string | null;
+    payload: Record<string, string | null>;
+    occurredAt: string;
 };
 
 export default function ProjectShow({
@@ -31,6 +46,10 @@ export default function ProjectShow({
     subprojects,
     modules,
     canUpdate,
+    tasks,
+    trashedTasks,
+    canCreateTask,
+    activity,
 }: Props) {
     const { t, locale } = useTranslation();
     const { currentWorkspace, errors } = usePage().props;
@@ -135,6 +154,94 @@ export default function ProjectShow({
                         </dd>
                     </div>
                 </dl>
+
+                {modules.includes('tasks') && (
+                    <section className="space-y-2">
+                        <h2 className="font-medium">{t('tasks.title')}</h2>
+                        <TaskList
+                            route={route}
+                            tasks={tasks}
+                            canCreate={canCreateTask}
+                            emptyLabel={t('tasks.empty')}
+                            placeholder={t('tasks.new_placeholder')}
+                        />
+                    </section>
+                )}
+
+                {canUpdate && trashedTasks.length > 0 && (
+                    <section className="space-y-2">
+                        <h2 className="font-medium">{t('tasks.trashed')}</h2>
+                        <ul className="divide-y rounded-lg border">
+                            {trashedTasks.map((task) => (
+                                <li
+                                    key={task.id}
+                                    className="flex items-center gap-3 px-3 py-2"
+                                >
+                                    <span className="flex-1 text-muted-foreground">
+                                        {task.title}
+                                    </span>
+                                    <Form
+                                        {...WorkItemController.restore.form({
+                                            ...route,
+                                            item: task.id,
+                                        })}
+                                        options={{ preserveScroll: true }}
+                                    >
+                                        {({ processing }) => (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={processing}
+                                            >
+                                                {t('tasks.restore')}
+                                            </Button>
+                                        )}
+                                    </Form>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+
+                {modules.includes('activity') && (
+                    <section className="space-y-2">
+                        <h2 className="font-medium">{t('activity.title')}</h2>
+                        {activity.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                {t('activity.empty')}
+                            </p>
+                        ) : (
+                            <ol className="space-y-1 text-sm">
+                                {activity.map((entry) => (
+                                    <li key={entry.id} className="flex gap-3">
+                                        <time
+                                            dateTime={entry.occurredAt}
+                                            className="shrink-0 text-muted-foreground tabular-nums"
+                                        >
+                                            {new Date(
+                                                entry.occurredAt,
+                                            ).toLocaleString(locale, {
+                                                dateStyle: 'short',
+                                                timeStyle: 'short',
+                                            })}
+                                        </time>
+                                        <span>
+                                            {t(`activity.${entry.kind}`, {
+                                                actor:
+                                                    entry.actor ??
+                                                    t('activity.someone'),
+                                                title:
+                                                    entry.payload.title ?? '',
+                                                from: entry.payload.from ?? '',
+                                                to: entry.payload.to ?? '',
+                                            })}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ol>
+                        )}
+                    </section>
+                )}
 
                 <section className="space-y-2">
                     <h2 className="font-medium">{t('projects.modules')}</h2>
