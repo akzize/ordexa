@@ -67,6 +67,8 @@ export default defineConfig({
         ignorePatterns: [
             '.github/**',
             'composer.json',
+            // Stitch design exports, kept verbatim as references.
+            'docs/design/**',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
         ],

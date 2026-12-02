@@ -38,7 +38,7 @@ The owner's visual identity, followed by every UI slice. The spec below is the s
 
 **Shell and dashboard**
 
-The app shell and the workspace dashboard follow the owner's Stitch mock-ups, one for desktop and one for mobile.
+The app shell and the workspace dashboard follow the owner's Stitch mock-ups: [desktop](design/stitch_design-desktop.html) and [mobile](design/stitch-design-mobile.html). They are kept verbatim and excluded from formatting. Their names and figures are placeholders, and they load Tailwind, fonts and images from CDNs, so open them only as references.
 
 - **Sidebar:**
     - The header shows the workspace and has a collapse button.
