@@ -31,6 +31,20 @@ export type Project = {
 
 export type ProjectOption = { id: number; name: string };
 
+/** Sidebar tree entry (shared `workspaceNav.projects` prop). */
+export type NavProject = Pick<
+    Project,
+    'id' | 'parentId' | 'name' | 'icon' | 'color'
+>;
+
+/**
+ * Whether `path` is `base` or one of its sub-pages, on a segment boundary so
+ * `/projects/1` does not match `/projects/12`.
+ */
+export function isWithinPath(path: string, base: string): boolean {
+    return path === base || path.startsWith(`${base}/`);
+}
+
 /** Keys match ProjectAppearance::ICONS on the server. */
 export const projectIcons: Record<string, LucideIcon> = {
     folder: Folder,
@@ -63,11 +77,11 @@ export const projectColors: Record<string, string> = {
  * Orders projects depth-first (keeping the input order among siblings) and records
  * each one's depth. Projects whose parent isn't in the list are shown as roots.
  */
-export function buildTree(
-    projects: Project[],
-): { project: Project; depth: number }[] {
+export function buildTree<T extends Pick<Project, 'id' | 'parentId'>>(
+    projects: T[],
+): { project: T; depth: number }[] {
     const ids = new Set(projects.map((project) => project.id));
-    const children = new Map<number | null, Project[]>();
+    const children = new Map<number | null, T[]>();
 
     for (const project of projects) {
         const key =
@@ -77,7 +91,7 @@ export function buildTree(
         children.set(key, [...(children.get(key) ?? []), project]);
     }
 
-    const rows: { project: Project; depth: number }[] = [];
+    const rows: { project: T; depth: number }[] = [];
     const visit = (parentId: number | null, depth: number) => {
         for (const project of children.get(parentId) ?? []) {
             rows.push({ project, depth });

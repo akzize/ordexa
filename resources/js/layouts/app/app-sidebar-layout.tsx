@@ -2,6 +2,7 @@ import { AppContent } from '@/components/app-content';
 import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
+import { MobileBottomNav } from '@/components/mobile-bottom-nav';
 import { useTranslation } from '@/hooks/use-translation';
 import type { AppLayoutProps } from '@/types';
 
@@ -23,13 +24,15 @@ export default function AppSidebarLayout({
             <AppSidebar />
             <AppContent variant="sidebar" className="min-w-0 overflow-x-clip">
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
+                {/* Bottom padding keeps content clear of the mobile bottom navigation. */}
                 <div
                     id="main-content"
                     tabIndex={-1}
-                    className="flex flex-1 flex-col outline-none"
+                    className="flex flex-1 flex-col pb-20 outline-none md:pb-0"
                 >
                     {children}
                 </div>
+                <MobileBottomNav />
             </AppContent>
         </AppShell>
     );

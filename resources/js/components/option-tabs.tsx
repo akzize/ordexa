@@ -18,12 +18,15 @@ export default function OptionTabs<T extends string>({
     options,
     onChange,
     className,
+    size = 'default',
 }: {
     label: string;
     value: T;
     options: Option<T>[];
     onChange: (value: T) => void;
     className?: string;
+    /** `sm` is the text-only variant used in the top bar. */
+    size?: 'default' | 'sm';
 }) {
     return (
         <div
@@ -42,13 +45,16 @@ export default function OptionTabs<T extends string>({
                     aria-pressed={value === option.value}
                     onClick={() => onChange(option.value)}
                     className={cn(
-                        'flex items-center rounded-md px-3.5 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                        'flex items-center rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                        size === 'sm'
+                            ? 'px-2.5 py-1 text-label-sm'
+                            : 'px-3.5 py-1.5 text-sm',
                         value === option.value
                             ? 'bg-card text-foreground shadow-xs'
                             : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
                     )}
                 >
-                    {option.icon && (
+                    {option.icon && size === 'default' && (
                         <option.icon
                             className="mr-1.5 -ml-1 h-4 w-4"
                             aria-hidden="true"

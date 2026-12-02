@@ -26,7 +26,7 @@ export function NavMain({
     label,
     items,
 }: {
-    label: string;
+    label?: string;
     items: NavEntry[];
 }) {
     const { isCurrentUrl } = useCurrentUrl();
@@ -41,8 +41,8 @@ export function NavMain({
     };
 
     return (
-        <SidebarGroup className="px-2 py-0">
-            <SidebarGroupLabel>{label}</SidebarGroupLabel>
+        <SidebarGroup className="py-0">
+            {label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
             <SidebarMenu>
                 {items.map((entry) => {
                     if (!isNavGroup(entry)) {
@@ -54,6 +54,7 @@ export function NavMain({
                                     asChild
                                     isActive={current}
                                     tooltip={{ children: t(entry.title) }}
+                                    className="text-muted-foreground hover:text-foreground"
                                 >
                                     <Link
                                         href={entry.href}
