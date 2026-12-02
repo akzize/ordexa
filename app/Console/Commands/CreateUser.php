@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Actions\Fortify\CreateNewUser;
+use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Workspace\Actions\EnsurePersonalWorkspace;
 use Illuminate\Console\Command;
 use Illuminate\Validation\ValidationException;
@@ -50,7 +51,8 @@ class CreateUser extends Command
 
         // The owner provisions the address directly, so it counts as verified.
         $user->forceFill(['email_verified_at' => now()])->save();
-        $ensureWorkspace->handle($user);
+        $workspace = $ensureWorkspace->handle($user);
+        AuditLog::record('user.provisioned', $user, $workspace, $user);
 
         $this->components->info("Created user #{$user->id}.");
 

@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Models\User;
+use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Workspace\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 
@@ -18,6 +19,12 @@ class DeleteAccount
     public function handle(User $user): void
     {
         DB::transaction(function () use ($user): void {
+            // Recorded first; actor_id becomes NULL when the user row goes, the id stays in metadata.
+            AuditLog::record('account.deleted', $user, metadata: [
+                'user_id' => $user->id,
+                'workspace_ids' => $user->ownedWorkspaces()->pluck('id')->all(),
+            ]);
+
             $user->ownedWorkspaces()->each(fn (Workspace $workspace) => $workspace->delete());
             $user->delete();
         });

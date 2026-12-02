@@ -13,6 +13,7 @@ Read these in order before writing code:
 3. [Database](docs/database.md): proposed relational schema
 4. [Backlog](docs/backlog.csv) and [roadmap](docs/roadmap.md): delivery order and acceptance criteria
 5. [Runtime proof](docs/runtime-proof.md): verified local results and pending host checks
+6. [Operations](docs/operations.md): scheduler, bounded queue, encrypted backups, restore drill, deployment and audit log
 
 A local `AGENTS.md` lists the rules for coding agents. Git ignores it.
 

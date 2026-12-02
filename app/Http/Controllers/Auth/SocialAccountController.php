@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\SocialAccount;
+use App\Modules\Audit\Models\AuditLog;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,10 +61,12 @@ class SocialAccountController extends Controller
                 return $this->failed($request, __('social.already_linked', ['provider' => $label]));
             }
 
-            $user->socialAccounts()->updateOrCreate(
+            $account = $user->socialAccounts()->updateOrCreate(
                 ['provider' => $provider],
                 ['provider_user_id' => $providerUserId],
             );
+
+            AuditLog::record('social.linked', $user, target: $account, metadata: ['provider' => $provider]);
 
             Inertia::flash('toast', ['type' => 'success', 'message' => __('toast.social_linked', ['provider' => $label])]);
 
@@ -94,7 +97,9 @@ class SocialAccountController extends Controller
     {
         abort_unless(in_array($provider, SocialAccount::PROVIDERS, true), 404);
 
-        $request->user()->socialAccounts()->where('provider', $provider)->delete();
+        if ($request->user()->socialAccounts()->where('provider', $provider)->delete() > 0) {
+            AuditLog::record('social.unlinked', $request->user(), metadata: ['provider' => $provider]);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('toast.social_unlinked', ['provider' => self::LABELS[$provider]])]);
 

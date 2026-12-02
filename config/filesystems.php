@@ -30,20 +30,23 @@ return [
 
     'disks' => [
 
+        // Private by design: files are only served by controllers that authorize the
+        // workspace/project first. No `serve` route (signed URLs would bypass policies)
+        // and no public disk or storage:link into the webroot.
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
 
-        'public' => [
+        // Encrypted backups (ops:backup). Outside the webroot; copy them off-site.
+        'backups' => [
             'driver' => 'local',
-            'root' => storage_path('app/public'),
-            'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/').'/storage',
-            'visibility' => 'public',
-            'throw' => false,
+            'root' => env('BACKUP_PATH', storage_path('app/backups')),
+            'serve' => false,
+            'throw' => true,
             'report' => false,
         ],
 
@@ -73,8 +76,6 @@ return [
     |
     */
 
-    'links' => [
-        public_path('storage') => storage_path('app/public'),
-    ],
+    'links' => [],
 
 ];
