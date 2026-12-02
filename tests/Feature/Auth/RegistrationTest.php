@@ -1,25 +1,19 @@
 <?php
 
-use Laravel\Fortify\Features;
+use App\Models\User;
 
-beforeEach(function () {
-    $this->skipUnlessFortifyHas(Features::registration());
-});
+// Registration is private until a public launch (PRD §11); accounts are provisioned with `user:create`.
 
-test('registration screen can be rendered', function () {
-    $response = $this->get(route('register'));
+test('public registration is disabled', function () {
+    $this->get('/register')->assertNotFound();
 
-    $response->assertOk();
-});
-
-test('new users can register', function () {
-    $response = $this->post(route('register.store'), [
+    $this->post('/register', [
         'name' => 'Test User',
         'email' => 'test@example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
-    ]);
+    ])->assertNotFound();
 
-    $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $this->assertGuest();
+    expect(User::count())->toBe(0);
 });

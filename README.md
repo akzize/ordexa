@@ -33,6 +33,14 @@ composer dev
 
 `composer setup` installs dependencies, creates `.env` from `.env.example`, generates the application key, runs migrations and builds the frontend. The default local database is SQLite.
 
+Public registration is disabled. Create an account with:
+
+```sh
+php artisan user:create
+```
+
+The command asks for a name, email and password. It never accepts the password as an option, so it stays out of shell history. Accounts created this way count as email-verified.
+
 ## Checks
 
 ```sh
